@@ -23,6 +23,7 @@ node-compile-cache/
 /test-runs/
 /settings/user.json
 /style/profile.json
+/style/profile.before-brand-os.json
 /style/references/
 /style/active.json
 /style/assets/

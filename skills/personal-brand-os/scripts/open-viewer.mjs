@@ -343,10 +343,82 @@ function safeTextRead(filePath) {
   return "";
 }
 
+// ---------- what the Studio server serves and accepts ----------
+// The workspace also holds private files (settings, drafts, keys in .env.local), so the server hands out only what
+// the boards show: pictures and videos under weeks/ and style/.
+const SLUG = /^[a-z0-9][a-z0-9-_]{0,60}$/i;
+const COLOR = /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\(\s*[\d.]+%?(\s*[,\s/]\s*[\d.]+%?){2,3}\s*\))$/i;
+const FONT = /^[a-z0-9][a-z0-9 ._-]{0,47}$/i;
+const LOOK_DEFAULTS = { paper: "#FAF7F2", ink: "#18181B", accent: "#F29356", accent2: "#F29356" };
+const plain = (pattern, value, fallback) => (typeof value === "string" && pattern.test(value.trim()) ? value.trim() : fallback);
+const MEDIA = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".mov", ".webm"]);
+const SERVED_DIRS = ["weeks", "style"];
+const mediaPath = (parts) =>
+  parts.length > 1 && SERVED_DIRS.includes(parts[0]) && !parts.some((p) => p.startsWith(".")) &&
+  MEDIA.has(path.extname(parts[parts.length - 1]).toLowerCase());
+
+/** The real path of a workspace file the UI may show, or null. A symlink is followed and judged by where it leads. */
+function servable(rootDir, rel) {
+  const parts = String(rel).split(/[\\/]+/).filter(Boolean);
+  if (!mediaPath(parts)) return null;
+  try {
+    const root = fs.realpathSync(rootDir);
+    const real = fs.realpathSync(path.join(root, ...parts));
+    if (!real.startsWith(root + path.sep) || !fs.statSync(real).isFile()) return null;
+    return mediaPath(path.relative(root, real).split(path.sep)) ? real : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True for the names this server answers to; any other Host header is another site pointed at this port (DNS rebinding). */
+const localHost = (host, port) => new RegExp(`^(localhost|127\\.0\\.0\\.1|\\[::1\\]):${port}$`, "i").test(String(host ?? ""));
+
+/** True when the request comes from a Studio page or was typed into the address bar, not from another site. */
+function sameOrigin(req, port) {
+  const origin = req.headers.origin;
+  if (origin) {
+    try {
+      const from = new URL(origin);
+      return from.protocol === "http:" && localHost(from.host, port);
+    } catch {
+      return false;
+    }
+  }
+  const site = req.headers["sec-fetch-site"];
+  return !site || site === "same-origin" || site === "none";
+}
+
+/** The page, with a policy that runs only its own script: inline handlers and injected scripts are refused by the browser. */
+function serveStudioPage(res) {
+  const html = fs.readFileSync(STUDIO_UI_PATH, "utf8");
+  const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map((m) => `'sha256-${crypto.createHash("sha256").update(m[1], "utf8").digest("base64")}'`);
+  res.writeHead(200, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": `default-src 'none'; script-src ${hashes.join(" ") || "'none'"}; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
+  });
+  res.end(html);
+}
+
+/**
+ * The ContentSkills installation whose dashboard Studio may start: the one this script is part of, or
+ * ~/contentskills. Never the brand workspace: its files are data, and starting its code would run whatever a
+ * downloaded workspace contains.
+ */
+function trustedContentskills() {
+  for (const dir of [path.resolve(SCRIPT_DIR, "..", "..", ".."), path.join(os.homedir(), "contentskills")]) {
+    if (fs.existsSync(path.join(dir, "skills", "make-video", "SKILL.md")) && fs.existsSync(path.join(dir, "dashboard", "serve.mjs"))) return dir;
+  }
+  return null;
+}
+
 function toFileUrl(rootDir, absPath) {
   if (!absPath || !fs.existsSync(absPath)) return null;
-  const rel = path.relative(rootDir, absPath).split(path.sep).map(encodeURIComponent).join("/");
-  return `/files/${rel}`;
+  const relPath = path.relative(rootDir, absPath);
+  if (!servable(rootDir, relPath)) return null;
+  return `/files/${relPath.split(path.sep).map(encodeURIComponent).join("/")}`;
 }
 
 function humanizeSlug(slug) {
@@ -530,7 +602,8 @@ function scanWeeks(rootDir) {
       const files = fs.readdirSync(dirPath).sort();
       const slides = files
         .filter((f) => /^slide-\d+\.(png|jpg|jpeg|webp)$/i.test(f))
-        .map((f) => toFileUrl(rootDir, path.join(dirPath, f)));
+        .map((f) => toFileUrl(rootDir, path.join(dirPath, f)))
+        .filter(Boolean);
       const videoFile = files.find((f) => /\.(mp4|mov|webm)$/i.test(f));
       const video = videoFile ? toFileUrl(rootDir, path.join(dirPath, videoFile)) : null;
 
@@ -597,12 +670,15 @@ function scanStudioData(rootDir) {
   const registerCarouselDir = (dirPath, fallbackSlug) => {
     const styleObj = safeJsonRead(path.join(dirPath, "style.json")) || {};
     const instructions = safeTextRead(path.join(dirPath, "instructions.md")).trim();
-    const id = styleObj.id || styleObj?.carousel?.template || fallbackSlug;
-    if (BUILTIN_CAROUSEL_IDS.has(id) && !instructions) return;
+    // The folder name is the style's id: several saved styles may share one built-in template, and the id is
+    // what "Set as Default" stores and what the agent is told to edit.
+    const id = fallbackSlug;
+    if (!SLUG.test(id) || (BUILTIN_CAROUSEL_IDS.has(id) && !instructions)) return;
 
     const files = fs.existsSync(dirPath) ? fs.readdirSync(dirPath).sort() : [];
     const slideFiles = files.filter((f) => /\.(png|jpg|jpeg|webp)$/i.test(f) && !/^avatar/i.test(f));
-    let slides = slideFiles.map((f) => toFileUrl(rootDir, path.join(dirPath, f)));
+    let slides = slideFiles.map((f) => toFileUrl(rootDir, path.join(dirPath, f)))
+        .filter(Boolean);
 
     if (!slides.length && id === active.carousel) {
       const firstC = allPosts.find((p) => p.slides.length > 0);
@@ -653,7 +729,7 @@ function scanStudioData(rootDir) {
       } else if (ent.name.endsWith(".json")) {
         const obj = safeJsonRead(full);
         const slug = obj?.carousel?.template || path.basename(ent.name, ".json");
-        if (!BUILTIN_CAROUSEL_IDS.has(slug) && !customCarouselMap.has(slug)) {
+        if (SLUG.test(slug) && !BUILTIN_CAROUSEL_IDS.has(slug) && !customCarouselMap.has(slug)) {
           const sibPng = full.replace(/\.json$/i, ".png");
           const slides = fs.existsSync(sibPng) ? [toFileUrl(rootDir, sibPng)] : [];
           customCarouselMap.set(slug, {
@@ -709,7 +785,8 @@ function scanStudioData(rootDir) {
       const dirPath = path.join(videosDir, ent.name);
       const styleObj = safeJsonRead(path.join(dirPath, "style.json")) || {};
       const instructions = safeTextRead(path.join(dirPath, "instructions.md")).trim();
-      const id = styleObj.id || ent.name;
+      const id = ent.name;
+      if (!SLUG.test(id)) continue;
       const files = fs.readdirSync(dirPath).sort();
       const vidFile = files.find((f) => /\.(mp4|mov|webm)$/i.test(f));
       const imgFile = files.find((f) => /\.(png|jpg|jpeg|webp)$/i.test(f));
@@ -798,6 +875,14 @@ function scanStudioData(rootDir) {
     sabrinaThemes.find((t) => t.id === active.video) ||
     sabrinaThemes[0];
 
+  // Colours and font names from workspace files end up in style attributes on the page: plain values only.
+  const custom = Array.from(customCarouselMap.values());
+  for (const record of [...custom, ...customVideos, ...sabrinaThemes]) {
+    record.colors = Object.fromEntries(Object.entries(record.colors || {}).map(([k, v]) => [k, plain(COLOR, v, LOOK_DEFAULTS[k] || "#888888")]));
+    record.fonts = { display: plain(FONT, record.fonts?.display, "Inter"), text: plain(FONT, record.fonts?.text, "Inter") };
+  }
+  brand.accent = plain(COLOR, brand.accent, LOOK_DEFAULTS.accent);
+
   return {
     studioVersion: STUDIO_VERSION,
     brand,
@@ -811,7 +896,7 @@ function scanStudioData(rootDir) {
     sampleKeyword,
     weeks,
     carouselStyles: {
-      custom: Array.from(customCarouselMap.values())
+      custom
     },
     videoStyles: {
       contentskills: {
@@ -844,14 +929,16 @@ function syncContentskillsProfile(rootDir, videoStyleId) {
     fs.mkdirSync(settingsDir, { recursive: true });
     const userJsonPath = path.join(settingsDir, "user.json");
     const existingUser = safeJsonRead(userJsonPath) || { me: {} };
-    const cleanHandle = (brief.handle || "@yourhandle").replace(/^@/, "");
-    existingUser.me = {
-      ...(existingUser.me || {}),
-      name: brief.displayName || existingUser.me?.name || "Your Brand",
-      handle: cleanHandle,
-      keyword: brief.keyword || existingUser.me?.keyword || "GUIDE"
-    };
-    fs.writeFileSync(userJsonPath, JSON.stringify(existingUser, null, 2) + "\n", "utf8");
+    // Fill in only what the video editor does not have yet, and only what the brand brief really says: a name,
+    // handle or keyword the user already set there is theirs and stays.
+    const me = { ...(existingUser.me || {}) };
+    if (!me.name && brief.displayName !== "Your Brand") me.name = brief.displayName;
+    if (!me.handle && brief.handle !== "@yourhandle") me.handle = brief.handle.replace(/^@/, "");
+    if (!me.keyword && brief.keyword !== "GUIDE") me.keyword = brief.keyword;
+    if (JSON.stringify(me) !== JSON.stringify(existingUser.me || {})) {
+      existingUser.me = me;
+      fs.writeFileSync(userJsonPath, JSON.stringify(existingUser, null, 2) + "\n", "utf8");
+    }
 
     // 2. Sync active video style -> contentskills/style/profile.json (preserving existing learnt prefs!)
     if (chosen) {
@@ -859,6 +946,10 @@ function syncContentskillsProfile(rootDir, videoStyleId) {
       fs.mkdirSync(csStyleDir, { recursive: true });
       const profilePath = path.join(csStyleDir, "profile.json");
       const existingProfile = safeJsonRead(profilePath) || {};
+      // A profile the user built in the video editor is kept once, beside the one written here.
+      const backupPath = path.join(csStyleDir, "profile.before-brand-os.json");
+      const ours = (existingProfile.notes || []).some((n) => String(n).startsWith("Synced from Personal Brand OS"));
+      if (fs.existsSync(profilePath) && !ours && !fs.existsSync(backupPath)) fs.copyFileSync(profilePath, backupPath);
       const cap = chosen.captions || {};
       const existingPrefs = Array.isArray(existingProfile.prefs) ? existingProfile.prefs : [];
       const profile = {
@@ -913,9 +1004,14 @@ function syncContentskillsProfile(rootDir, videoStyleId) {
 
 function handleSetDefault(rootDir, body) {
   const { kind, id } = body || {};
-  if ((kind !== "carousel" && kind !== "video") || !id || !/^[a-z0-9][a-z0-9-_]{0,60}$/i.test(id)) {
+  if ((kind !== "carousel" && kind !== "video") || typeof id !== "string" || !SLUG.test(id)) {
     return { ok: false, error: "Invalid style selection" };
   }
+  const data = scanStudioData(rootDir);
+  const known = kind === "carousel"
+    ? [...BUILTIN_CAROUSEL_IDS, ...data.carouselStyles.custom.map((c) => c.id)]
+    : [...data.videoStyles.custom, ...data.videoStyles.sabrinaThemes].map((v) => v.id);
+  if (!known.includes(id)) return { ok: false, error: "Unknown style" };
   const styleDir = path.join(rootDir, "style");
   fs.mkdirSync(styleDir, { recursive: true });
   const activePath = path.join(styleDir, "active.json");
@@ -993,10 +1089,11 @@ function isPidAlive(pid) {
 
 let embeddedDashboard = null;
 
-async function ensureContentskillsServer(cs) {
-  if (!cs.installed || !cs.dir) return { ok: false, missing: true, error: "ContentSkills video dashboard is not installed yet." };
+async function ensureContentskillsServer() {
+  const dir = trustedContentskills();
+  if (!dir) return { ok: false, missing: true, error: "ContentSkills video dashboard is not installed yet." };
+  const cs = { dir };
   const serveScript = path.join(cs.dir, "dashboard", "serve.mjs");
-  if (!fs.existsSync(serveScript)) return { ok: false, missing: true, error: "dashboard/serve.mjs not found." };
 
   // 1. Already running in-process for this exact workspace
   if (embeddedDashboard && embeddedDashboard.dir === cs.dir && embeddedDashboard.port) {
@@ -1059,8 +1156,27 @@ function runServer(rootDir, port, stateFile) {
   const blotatoIconPath = cs.iconPath || path.join(os.homedir(), "contentskills", ".claude-plugin", "icon.png");
 
   const server = http.createServer(async (req, res) => {
-    const urlObj = new URL(req.url, `http://127.0.0.1:${port}`);
-    const reqPath = decodeURIComponent(urlObj.pathname);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+    if (!localHost(req.headers.host, port)) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" }).end("Forbidden");
+      return;
+    }
+    let urlObj, reqPath;
+    try {
+      urlObj = new URL(req.url, `http://127.0.0.1:${port}`);
+      reqPath = decodeURIComponent(urlObj.pathname);
+    } catch {
+      res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" }).end("Bad request");
+      return;
+    }
+    // A link to the page itself may come from anywhere (a chat, the video dashboard). Workspace data, files and
+    // anything that changes or starts something are for Studio's own pages only.
+    const open = req.method === "GET" && (["/", "/index.html", "/__health", "/_blotato-icon.png"].includes(reqPath) || reqPath.startsWith("/_cs-themes/"));
+    if (!["GET", "HEAD", "POST"].includes(req.method) || (!open && !sameOrigin(req, port))) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" }).end("Forbidden");
+      return;
+    }
 
     if (reqPath === "/__health") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -1072,9 +1188,8 @@ function runServer(rootDir, port, stateFile) {
       return serveFile(req, res, blotatoIconPath);
     }
 
-    if (reqPath === "/open-video-editor") {
-      const liveCs = detectContentskills(rootDir);
-      const started = await ensureContentskillsServer(liveCs);
+    if (reqPath === "/open-video-editor" && req.method === "GET") {
+      const started = await ensureContentskillsServer();
       if (!started.ok) {
         res.writeHead(503, { "Content-Type": "text/html; charset=utf-8" });
         const nextStep = started.missing
@@ -1114,6 +1229,12 @@ function runServer(rootDir, port, stateFile) {
     }
 
     if (reqPath === "/api/set-default" && req.method === "POST") {
+      // A JSON content type cannot be sent by a plain cross-site form, so this also stops forged requests from
+      // browsers that send no Origin header.
+      if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) {
+        res.writeHead(415, { "Content-Type": "application/json" }).end(JSON.stringify({ ok: false, error: "Send JSON" }));
+        return;
+      }
       let body = "";
       req.on("data", (chunk) => {
         body += chunk;
@@ -1133,31 +1254,26 @@ function runServer(rootDir, port, stateFile) {
       return;
     }
 
+    if (req.method === "POST") {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
+      return;
+    }
+
     if (reqPath === "/" || reqPath === "/index.html") {
-      return serveFile(req, res, STUDIO_UI_PATH);
+      return serveStudioPage(res);
     }
 
     if (reqPath.startsWith("/_cs-themes/")) {
       const name = path.basename(reqPath);
+      if (!/^[a-z0-9-]+\.(jpg|png)$/i.test(name)) return serveFile(req, res, "");
       return serveFile(req, res, path.join(csThemesDir, name));
     }
 
     if (reqPath.startsWith("/files/")) {
-      const rel = reqPath.slice("/files/".length);
-      const resolved = path.resolve(rootDir, rel);
-      if (!resolved.startsWith(path.resolve(rootDir))) {
-        res.writeHead(403).end("Forbidden");
-        return;
-      }
-      return serveFile(req, res, resolved);
+      return serveFile(req, res, servable(rootDir, reqPath.slice("/files/".length)) || "");
     }
 
-    const resolved = path.resolve(rootDir, "." + reqPath);
-    if (!resolved.startsWith(path.resolve(rootDir))) {
-      res.writeHead(403).end("Forbidden");
-      return;
-    }
-    serveFile(req, res, resolved);
+    serveFile(req, res, "");   // nothing else in the workspace is served
   });
 
   server.on("error", () => process.exit(1));

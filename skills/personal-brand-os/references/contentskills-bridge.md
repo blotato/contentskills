@@ -42,8 +42,8 @@ Check these locations quietly (never print messy shell errors to the user):
 ### Step A1: Sync THIS Brand's Identity & Active Video Style Safely
 Before opening or writing any video storyboard:
 1. Read `brand-brief.md`, `style/active.json`, and `style/videos/<active-video>/style.json` (if present).
-2. Update **`me.name`** and **`me.handle`** in `settings/user.json` (**preserving** existing `audio`, `captions`, and `style` keys).
-3. Merge `colors`, `fonts`, `captions`, and `pace` from the active video style into `style/profile.json` (**preserving** existing learnt `prefs[]`!).
+2. Fill in **`me.name`**, **`me.handle`** and **`me.keyword`** in `settings/user.json` only where they are empty. A value the user already set there stays (as do the `audio`, `captions`, and `style` keys); ask before replacing one.
+3. Merge `colors`, `fonts`, `captions`, and `pace` from the active video style into `style/profile.json` (**preserving** existing learnt `prefs[]`!). A profile that was not written by Brand OS is first copied to `style/profile.before-brand-os.json`.
 *(Clicking **Set as Default** in the Brand Studio's **Video Styles** tab performs this safe merge automatically.)*
 
 ### Step A2: Visual Video Editor & Effects Gallery

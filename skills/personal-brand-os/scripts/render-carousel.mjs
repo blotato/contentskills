@@ -108,6 +108,22 @@ function findBrowserBinary() {
   return null;
 }
 
+// style.json is a workspace file, and its values are written into a <style> block: only plain colours and font
+// names get through, so a crafted value cannot close the block or pull in anything from the network.
+const COLOR = /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\(\s*[\d.]+%?(\s*[,\s/]\s*[\d.]+%?){2,3}\s*\))$/i;
+const FONT = /^[a-z0-9][a-z0-9 ._-]{0,47}$/i;
+const TEMPLATES = ["editorial-paper", "dark-neon", "bold-creator"];
+const only = (pattern, value) => (typeof value === "string" && pattern.test(value.trim()) ? value.trim() : undefined);
+
+/** A copy of the style with every value that reaches the CSS checked; anything else falls back to the template's default. */
+function safeStyle(style) {
+  const colors = {}, fonts = {};
+  for (const key of ["paper", "ink", "accent", "accent2"]) colors[key] = only(COLOR, style?.colors?.[key]);
+  for (const key of ["display", "text"]) fonts[key] = only(FONT, style?.fonts?.[key]);
+  const template = TEMPLATES.includes(style?.carousel?.template) ? style.carousel.template : "editorial-paper";
+  return { ...style, colors, fonts, carousel: { ...style?.carousel, template } };
+}
+
 function resolveThemeDefaults(style) {
   const tpl = style?.carousel?.template || "editorial-paper";
   const presets = {
@@ -437,7 +453,7 @@ function main() {
     process.exit(1);
   }
 
-  const style = JSON.parse(fs.readFileSync(args.style, "utf8"));
+  const style = safeStyle(JSON.parse(fs.readFileSync(args.style, "utf8")));
   const deck = JSON.parse(fs.readFileSync(args.slides, "utf8"));
   const slides = deck.slides || [];
   if (!slides.length) {
@@ -473,6 +489,7 @@ function main() {
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:" />
 <style>${css}</style>
 </head>
 <body>${inner}</body>
@@ -491,7 +508,6 @@ function main() {
               "--headless=new",
               `--user-data-dir=${chromeProfileDir}`,
               "--disable-gpu",
-              "--no-sandbox",
               "--no-first-run",
               "--no-default-browser-check",
               "--disable-crash-reporter",
@@ -536,6 +552,7 @@ function main() {
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src file: data:; frame-src file:" />
 <title>Carousel Preview — ${escapeHtml(style?.brand?.handle || "Personal Brand OS")}</title>
 <style>
   body { margin: 0; padding: 32px; background: #111318; color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }

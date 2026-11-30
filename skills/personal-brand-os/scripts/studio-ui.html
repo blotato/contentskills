@@ -410,7 +410,7 @@
 <body>
   <header>
     <div class="brand-head">
-      <img class="blotato-logo" src="/_blotato-icon.png" alt="Blotato" onerror="this.style.display='none'" />
+      <img class="blotato-logo" src="/_blotato-icon.png" alt="Blotato" />
       <span class="brand-divider" aria-hidden="true"></span>
       <div id="headAvatar"></div>
       <div style="min-width:0">
@@ -421,20 +421,20 @@
     </div>
 
     <nav class="tabs" aria-label="Studio Boards">
-      <button id="tabWeek" class="tab-btn active" onclick="setTab('week')">
+      <button id="tabWeek" class="tab-btn active" data-act="setTab" data-args='["week"]'>
         Weekly Board <span class="tab-count" id="countWeek">0</span>
       </button>
-      <button id="tabCarousels" class="tab-btn" onclick="setTab('carousels')">
+      <button id="tabCarousels" class="tab-btn" data-act="setTab" data-args='["carousels"]'>
         Carousel Styles <span class="tab-count" id="countCarousels">0</span>
       </button>
-      <button id="tabVideos" class="tab-btn" onclick="setTab('videos')">
+      <button id="tabVideos" class="tab-btn" data-act="setTab" data-args='["videos"]'>
         Video Styles <span class="tab-count" id="countVideos">0</span>
       </button>
     </nav>
 
     <div class="head-actions">
-      <button class="btn" onclick="loadStudio(true)" title="Reload latest workspace files">↻ Refresh</button>
-      <button class="btn primary" onclick="copyText('Schedule my week', 'Copied “Schedule my week” — paste in your AI agent!')">Schedule Week →</button>
+      <button class="btn" data-act="loadStudio" data-args='[true]' title="Reload latest workspace files">↻ Refresh</button>
+      <button class="btn primary" data-act="copyText" data-args='["Schedule my week", "Copied “Schedule my week” — paste in your AI agent!"]'>Schedule Week →</button>
     </div>
   </header>
 
@@ -442,17 +442,17 @@
   <section id="viewWeek" style="display:flex;flex-direction:column;flex:1;min-height:0;">
     <div class="subbar">
       <div class="subbar-left">
-        <select id="weekSelect" class="week-select" onchange="selectWeek(this.value)"></select>
+        <select id="weekSelect" class="week-select"></select>
         <span id="weekStats" style="font-size:12.5px;color:var(--muted)"></span>
       </div>
       <div class="subbar-right">
-        <button class="style-chip" onclick="setTab('carousels')" title="Open Carousel Styles Library">
+        <button class="style-chip" data-act="setTab" data-args='["carousels"]' title="Open Carousel Styles Library">
           <span class="dot"></span>
           <span>Default Carousel:</span>
           <strong id="chipCarousel">—</strong>
           <span>✎</span>
         </button>
-        <button class="style-chip" onclick="setTab('videos')" title="Open Video Styles Library">
+        <button class="style-chip" data-act="setTab" data-args='["videos"]' title="Open Video Styles Library">
           <span class="dot" style="background:var(--pink)"></span>
           <span>Default Video:</span>
           <strong id="chipVideo">—</strong>
@@ -547,6 +547,22 @@
     function esc(s = '') {
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
+
+    // Buttons carry their action as data, never as code: names, labels and ids come from workspace files, and text
+    // placed inside an onclick="…" attribute could run as script. One listener below looks the action up by name.
+    const ACTIONS = ['setTab', 'selectPost', 'goPostSlide', 'movePostSlide', 'setStyleSlide', 'moveStyleSlide', 'setDefault',
+      'loadStudio', 'copyText', 'copyCaption', 'copyScript', 'copyScheduleOne', 'copyTweak'];
+    function act(name, ...args) {
+      return 'data-act="' + name + '" data-args="' + esc(JSON.stringify(args)) + '"';
+    }
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-act]');
+      if (!el || !ACTIONS.includes(el.dataset.act)) return;
+      if (el.tagName === 'A') e.preventDefault();
+      let args = [];
+      try { args = JSON.parse(el.dataset.args || '[]'); } catch { /* no arguments */ }
+      window[el.dataset.act](...args);
+    });
 
     function humanize(slug = '') {
       return String(slug).replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -720,7 +736,7 @@
         const sc = statusClass(p);
         const shortStatus = p.video ? 'Video ✓' : p.slides.length ? (p.slides.length + ' Slides ✓') : p.status;
         const dayDisp = p.dateLabel || p.day || p.title;
-        return '<button class="day-btn ' + (i === postIdx ? 'active' : '') + '" onclick="selectPost(' + i + ')">'
+        return '<button class="day-btn ' + (i === postIdx ? 'active' : '') + '" ' + act("selectPost", (i)) + '>'
           + '<div class="day-top"><span class="day-name">' + esc(dayDisp) + '</span><span class="pill ' + sc + '">' + esc(shortStatus) + '</span></div>'
           + '<div class="day-plat">' + esc(p.platform) + (p.format ? ' · ' + esc(p.format) : '') + '</div>'
           + '<div class="day-hook">' + esc(p.hook || p.title) + '</div>'
@@ -731,26 +747,26 @@
       const stage = document.getElementById('stage');
       if (p.slides.length > 0) {
         if (postSlideIdx >= p.slides.length) postSlideIdx = 0;
-        const dots = p.slides.map((_, di) => '<span class="' + (di === postSlideIdx ? 'on' : '') + '" onclick="goPostSlide(' + di + ')"></span>').join('');
+        const dots = p.slides.map((_, di) => '<span class="' + (di === postSlideIdx ? 'on' : '') + '" ' + act("goPostSlide", (di)) + '></span>').join('');
         stage.innerHTML =
           '<div class="phone">'
           + '<div class="phone-head"><div class="phone-user">' + avatarHtml(28) + '<span>' + esc(DATA.brand.handle) + '</span></div><span class="pill">' + esc(p.platform) + '</span></div>'
           + '<div class="slide-box">'
           + '<img src="' + esc(p.slides[postSlideIdx]) + '" alt="Slide ' + (postSlideIdx + 1) + '" />'
           + '<span class="slide-badge">' + (postSlideIdx + 1) + ' / ' + p.slides.length + '</span>'
-          + '<button class="nav-arrow left" onclick="movePostSlide(-1)">‹</button>'
-          + '<button class="nav-arrow right" onclick="movePostSlide(1)">›</button>'
+          + '<button class="nav-arrow left" ' + act("movePostSlide", -1) + '>‹</button>'
+          + '<button class="nav-arrow right" ' + act("movePostSlide", 1) + '>›</button>'
           + '</div>'
           + '<div class="dots">' + dots + '</div>'
           + '</div>'
-          + '<div style="font-size:12px;color:var(--muted)">Swipe with ◀ ▶ or arrow keys · Default carousel style: <a href="#carousels" onclick="setTab(\'carousels\');return false;" style="color:var(--accent)">' + esc(DATA.active.carouselLabel || humanize(DATA.active.carousel)) + '</a></div>';
+          + '<div style="font-size:12px;color:var(--muted)">Swipe with ◀ ▶ or arrow keys · Default carousel style: <a href="#carousels" ' + act("setTab", "carousels") + ' style="color:var(--accent)">' + esc(DATA.active.carouselLabel || humanize(DATA.active.carousel)) + '</a></div>';
       } else if (p.video) {
         stage.innerHTML =
           '<div class="phone">'
           + '<div class="phone-head"><div class="phone-user">' + avatarHtml(28) + '<span>' + esc(DATA.brand.handle) + '</span></div><span class="pill ok">Edited Video ✓</span></div>'
           + '<div class="video-box"><video controls playsinline src="' + esc(p.video) + '"></video></div>'
           + '</div>'
-          + '<div style="font-size:12px;color:var(--muted)">Want to tweak captions or effects? <a href="#videos" onclick="setTab(\'videos\');return false;" style="color:var(--accent)">Open Video Styles &amp; Editor →</a></div>';
+          + '<div style="font-size:12px;color:var(--muted)">Want to tweak captions or effects? <a href="#videos" ' + act("setTab", "videos") + ' style="color:var(--accent)">Open Video Styles &amp; Editor →</a></div>';
       } else if (p.tweets.length > 0) {
         stage.innerHTML = '<div class="thread">' + p.tweets.map((t, ti) =>
           '<div class="tweet"><div class="tweet-meta"><strong>' + esc(DATA.brand.displayName) + ' ' + esc(DATA.brand.handle) + '</strong><span>' + (ti + 1) + ' / ' + p.tweets.length + '</span></div><div class="tweet-text">' + esc(t) + '</div></div>'
@@ -762,7 +778,7 @@
           + '<div style="font-size:34px">🎬</div>'
           + '<div style="font-weight:700;color:var(--text)">Script Ready — Drop a Raw Clip</div>'
           + '<div style="font-size:13px;line-height:1.5">Drop your clip into <code>raw-videos/</code> and tell your AI agent:<br><strong>“Edit my video for ' + esc(p.day) + '”</strong></div>'
-          + '<button class="btn sm" onclick="setTab(\'videos\')">Choose Video Style →</button>'
+          + '<button class="btn sm" ' + act("setTab", "videos") + '>Choose Video Style →</button>'
           + '</div></div>';
       } else {
         stage.innerHTML =
@@ -784,15 +800,15 @@
         + '<div class="meta-tile"><div class="meta-k">DM Keyword</div><div class="meta-v">' + esc(p.keyword || '—') + '</div></div>'
         + '</div>'
         + (isCar
-          ? '<div class="meta-tile" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><div class="meta-k">Default Carousel Style</div><div class="meta-v">' + esc(DATA.active.carouselLabel || humanize(DATA.active.carousel)) + '</div></div><button class="btn sm" onclick="setTab(\'carousels\')">View / Change</button></div>'
+          ? '<div class="meta-tile" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><div class="meta-k">Default Carousel Style</div><div class="meta-v">' + esc(DATA.active.carouselLabel || humanize(DATA.active.carousel)) + '</div></div><button class="btn sm" ' + act("setTab", "carousels") + '>View / Change</button></div>'
           : isVid
-            ? '<div class="meta-tile" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><div class="meta-k">Default Video Style</div><div class="meta-v">' + esc(DATA.active.videoLabel || humanize(DATA.active.video)) + '</div></div><button class="btn sm" onclick="setTab(\'videos\')">Change / Edit</button></div>'
+            ? '<div class="meta-tile" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><div class="meta-k">Default Video Style</div><div class="meta-v">' + esc(DATA.active.videoLabel || humanize(DATA.active.video)) + '</div></div><button class="btn sm" ' + act("setTab", "videos") + '>Change / Edit</button></div>'
             : '')
-        + (p.script ? '<div><div class="sec-head"><span class="sec-title">Spoken Script</span><button class="btn sm" onclick="copyScript()">Copy</button></div><div class="copy-box">' + esc(p.script) + '</div></div>' : '')
-        + '<div><div class="sec-head"><span class="sec-title">' + (p.platform === 'LinkedIn' || p.platform === 'X' ? 'Post Copy' : 'Caption & Hashtags') + '</span><button class="btn sm" onclick="copyCaption()">Copy</button></div><div class="copy-box">' + esc(p.caption) + '</div></div>'
+        + (p.script ? '<div><div class="sec-head"><span class="sec-title">Spoken Script</span><button class="btn sm" ' + act("copyScript") + '>Copy</button></div><div class="copy-box">' + esc(p.script) + '</div></div>' : '')
+        + '<div><div class="sec-head"><span class="sec-title">' + (p.platform === 'LinkedIn' || p.platform === 'X' ? 'Post Copy' : 'Caption & Hashtags') + '</span><button class="btn sm" ' + act("copyCaption") + '>Copy</button></div><div class="copy-box">' + esc(p.caption) + '</div></div>'
         + '<div class="action-stack">'
-        + '<button class="btn primary" onclick="copyScheduleOne()">Schedule ' + esc(dayDisp) + ' to Blotato</button>'
-        + '<button class="btn" onclick="copyTweak()">Copy Tweak Prompt</button>'
+        + '<button class="btn primary" ' + act("copyScheduleOne") + '>Schedule ' + esc(dayDisp) + ' to Blotato</button>'
+        + '<button class="btn" ' + act("copyTweak") + '>Copy Tweak Prompt</button>'
         + '</div>';
     }
 
@@ -809,7 +825,7 @@
         + '</div>'
         + '<p>Swipe through every page of each style and read its exact design instructions. One style is always your <strong>Default</strong> for new carousels — or drop screenshots into <code>references/</code> to add a new style.</p>'
         + '</div>'
-        + '<button class="btn primary" onclick="copyText(\'Create a carousel style from references/\', \'Copied — drop inspo in references/ and paste in your AI agent!\')">+ Add Style from references/</button>'
+        + '<button class="btn primary" ' + act("copyText", "Create a carousel style from references/", "Copied — drop inspo in references/ and paste in your AI agent!") + '>+ Add Style from references/</button>'
         + '</div>';
 
       if (custom.length) {
@@ -827,7 +843,7 @@
 
           const slideBtns = st.slides.length > 1
             ? '<div class="thumb-row">' + st.slides.map((_, i) =>
-                '<button class="thumb-btn ' + (i === cur ? 'on' : '') + '" onclick="setStyleSlide(\'' + esc(st.id) + '\',' + i + ')">'
+                '<button class="thumb-btn ' + (i === cur ? 'on' : '') + '" ' + act("setStyleSlide", (st.id), (i)) + '>'
                 + (i === 0 ? 'Cover' : i === st.slides.length - 1 ? 'CTA' : ('Slide ' + (i + 1)))
                 + '</button>'
               ).join('') + '</div>'
@@ -839,8 +855,8 @@
             + slideContent
             + (st.slides.length > 1
               ? '<span class="slide-badge">' + (cur + 1) + ' / ' + st.slides.length + '</span>'
-                + '<button class="nav-arrow left" onclick="moveStyleSlide(\'' + esc(st.id) + '\',-1,' + st.slides.length + ')">‹</button>'
-                + '<button class="nav-arrow right" onclick="moveStyleSlide(\'' + esc(st.id) + '\',1,' + st.slides.length + ')">›</button>'
+                + '<button class="nav-arrow left" ' + act("moveStyleSlide", (st.id), -1, (st.slides.length)) + '>‹</button>'
+                + '<button class="nav-arrow right" ' + act("moveStyleSlide", (st.id), 1, (st.slides.length)) + '>›</button>'
               : '')
             + '</div>'
             + slideBtns
@@ -855,12 +871,12 @@
             + '<span class="token-chip"><span class="swatch" style="background:' + esc(st.colors.accent) + '"></span>Accent ' + esc(st.colors.accent) + '</span>'
             + '<span class="token-chip">Fonts: ' + esc(st.fonts.display) + ' + ' + esc(st.fonts.text) + '</span>'
             + '</div>'
-            + '<div><div class="sec-head"><span class="sec-title">Style Instructions (instructions.md)</span><button class="btn sm" onclick="copyText(\'Update my ' + esc(st.id) + ' carousel style instructions: \', \'Copied edit prompt!\')">Edit Instructions</button></div><div class="inst-box">' + esc(st.instructions) + '</div></div>'
+            + '<div><div class="sec-head"><span class="sec-title">Style Instructions (instructions.md)</span><button class="btn sm" ' + act("copyText", "Update my " + (st.id) + " carousel style instructions: ", "Copied edit prompt!") + '>Edit Instructions</button></div><div class="inst-box">' + esc(st.instructions) + '</div></div>'
             + '<div class="btn-row">'
             + (isDef
-              ? '<button class="btn primary" onclick="copyText(\'Regenerate this week’s carousels in my ' + esc(st.id) + ' style\', \'Copied regenerate prompt — paste in your AI agent!\')">Regenerate Week Carousels</button>'
-              : '<button class="btn primary" onclick="setDefault(\'carousel\',\'' + esc(st.id) + '\',\'' + esc(st.label) + '\')">Set as Default</button>')
-            + '<button class="btn" onclick="copyText(\'Create a new carousel variation based on ' + esc(st.id) + '\', \'Copied prompt!\')">Duplicate / Tweak</button>'
+              ? '<button class="btn primary" ' + act("copyText", "Regenerate this week’s carousels in my " + (st.id) + " style", "Copied regenerate prompt — paste in your AI agent!") + '>Regenerate Week Carousels</button>'
+              : '<button class="btn primary" ' + act("setDefault", "carousel", (st.id), (st.label)) + '>Set as Default</button>')
+            + '<button class="btn" ' + act("copyText", "Create a new carousel variation based on " + (st.id), "Copied prompt!") + '>Duplicate / Tweak</button>'
             + '</div>'
             + '</div>'
             + '</article>';
@@ -877,11 +893,11 @@
           + '<div class="slider-frame">'
           + buildBuiltinSlideHtml(b, cur)
           + '<span class="slide-badge">' + (cur + 1) + ' / 4</span>'
-          + '<button class="nav-arrow left" onclick="moveStyleSlide(\'' + esc(b.id) + '\',-1,4)">‹</button>'
-          + '<button class="nav-arrow right" onclick="moveStyleSlide(\'' + esc(b.id) + '\',1,4)">›</button>'
+          + '<button class="nav-arrow left" ' + act("moveStyleSlide", (b.id), -1, 4) + '>‹</button>'
+          + '<button class="nav-arrow right" ' + act("moveStyleSlide", (b.id), 1, 4) + '>›</button>'
           + '</div>'
           + '<div class="thumb-row">' + pageLabels.map((lbl, i) =>
-              '<button class="thumb-btn ' + (i === cur ? 'on' : '') + '" onclick="setStyleSlide(\'' + esc(b.id) + '\',' + i + ')">' + lbl + '</button>'
+              '<button class="thumb-btn ' + (i === cur ? 'on' : '') + '" ' + act("setStyleSlide", (b.id), (i)) + '>' + lbl + '</button>'
             ).join('') + '</div>'
           + '</div>'
           + '<div class="info-col">'
@@ -897,8 +913,8 @@
           + '<div><div class="sec-head"><span class="sec-title">Built-In Design Instructions</span></div><div class="inst-box">' + esc(b.instructions) + '</div></div>'
           + '<div class="btn-row">'
           + (isDef
-            ? '<button class="btn primary" onclick="copyText(\'Regenerate this week’s carousels in ' + esc(b.id) + '\', \'Copied prompt!\')">Regenerate Week Carousels</button>'
-            : '<button class="btn primary" onclick="setDefault(\'carousel\',\'' + esc(b.id) + '\',\'' + esc(b.label) + '\')">Set as Default</button>')
+            ? '<button class="btn primary" ' + act("copyText", "Regenerate this week’s carousels in " + (b.id), "Copied prompt!") + '>Regenerate Week Carousels</button>'
+            : '<button class="btn primary" ' + act("setDefault", "carousel", (b.id), (b.label)) + '>Set as Default</button>')
           + '</div>'
           + '</div>'
           + '</article>';
@@ -918,7 +934,7 @@
       const editorBtn = cs.installed
         ? '<a class="btn primary" href="/open-video-editor?theme=' + encodeURIComponent(activeBase) + '" target="_blank" rel="noopener">Open Live Video Editor (' + esc(activeSt?.label || 'Editor') + ') ↗</a>'
           + '<a class="btn" href="/open-video-editor?page=gallery" target="_blank" rel="noopener">Watch Example Reels ↗</a>'
-        : '<button class="btn primary" onclick="copyText(\'setup https://github.com/blotato/contentskills\', \'Copied 1-time video studio setup prompt — paste in your AI agent!\')">Install Free Video Editor (1-Time Setup)</button>';
+        : '<button class="btn primary" ' + act("copyText", "setup https://github.com/blotato/contentskills", "Copied 1-time video studio setup prompt — paste in your AI agent!") + '>Install Free Video Editor (1-Time Setup)</button>';
 
       let html =
         '<div class="hero-banner">'
@@ -935,7 +951,7 @@
         + '</div>'
         + '<div class="btn-row">'
         + editorBtn
-        + '<button class="btn" onclick="copyText(\'Clone the video style from references/ and save it to style/videos/\', \'Copied — drop a reference reel in references/ and paste in your AI agent!\')">+ Add Custom Video Style</button>'
+        + '<button class="btn" ' + act("copyText", "Clone the video style from references/ and save it to style/videos/", "Copied — drop a reference reel in references/ and paste in your AI agent!") + '>+ Add Custom Video Style</button>'
         + '</div>'
         + '</div>';
 
@@ -968,9 +984,9 @@
           + (cap ? '<span class="token-chip">Captions: ' + esc(cap.font || 'Montserrat') + ' · ' + esc(cap.words || 3) + ' words</span>' : '')
           + (pace ? '<span class="token-chip">Pace: ~' + esc(pace.medianShot || 2.0) + 's/shot</span>' : '')
           + '</div>'
-          + '<div><div class="sec-head"><span class="sec-title">Video Style Instructions (' + esc(activeSt.id) + ')</span><button class="btn sm" onclick="copyText(\'Customize my ' + esc(activeSt.id) + ' video style instructions in style/videos/' + esc(activeSt.id) + '/instructions.md: \', \'Copied customize prompt!\')">Edit Instructions</button></div><div class="inst-box" style="max-height:170px">' + esc(activeSt.instructions || '') + '</div></div>'
+          + '<div><div class="sec-head"><span class="sec-title">Video Style Instructions (' + esc(activeSt.id) + ')</span><button class="btn sm" ' + act("copyText", "Customize my " + (activeSt.id) + " video style instructions in style/videos/" + (activeSt.id) + "/instructions.md: ", "Copied customize prompt!") + '>Edit Instructions</button></div><div class="inst-box" style="max-height:170px">' + esc(activeSt.instructions || '') + '</div></div>'
           + '<div class="btn-row">'
-          + '<button class="btn primary" onclick="copyText(\'Edit my video in raw-videos/ using my ' + esc(activeSt.id) + ' video style\', \'Copied edit prompt — paste in your AI agent!\')">Edit a Clip With ' + esc(activeSt.label) + '</button>'
+          + '<button class="btn primary" ' + act("copyText", "Edit my video in raw-videos/ using my " + (activeSt.id) + " video style", "Copied edit prompt — paste in your AI agent!") + '>Edit a Clip With ' + esc(activeSt.label) + '</button>'
           + (cs.installed
             ? '<a class="btn" href="/open-video-editor?theme=' + encodeURIComponent(activeBase) + '" target="_blank" rel="noopener">Customize Effects in Video Editor ↗</a>'
             : '')
@@ -992,7 +1008,7 @@
             + '<div class="btn-row">'
             + (isDef
               ? '<span style="font-size:12.5px;color:#4ade80;font-weight:700;align-self:center">Active Default ✓</span>'
-              : '<button class="btn sm primary" onclick="setDefault(\'video\',\'' + esc(v.id) + '\',\'' + esc(v.label) + '\')">Set as Default</button>')
+              : '<button class="btn sm primary" ' + act("setDefault", "video", (v.id), (v.label)) + '>Set as Default</button>')
             + (cs.installed ? '<a class="btn sm" href="/open-video-editor?theme=' + encodeURIComponent(v.baseTheme) + '" target="_blank" rel="noopener">Preview Theme ↗</a>' : '')
             + '</div>'
             + '</div>';
@@ -1026,10 +1042,10 @@
           + '<div class="vtheme-foot">'
           + (isDef
             ? '<span style="font-size:12px;color:#4ade80;font-weight:700">Active Default ✓</span>'
-            : '<button class="btn sm primary" onclick="setDefault(\'video\',\'' + esc(t.id) + '\',\'' + esc(t.label) + '\')">Set as Default</button>')
+            : '<button class="btn sm primary" ' + act("setDefault", "video", (t.id), (t.label)) + '>Set as Default</button>')
           + (cs.installed
             ? '<a class="btn sm" href="/open-video-editor?theme=' + encodeURIComponent(t.id) + '" target="_blank" rel="noopener">Preview Live ↗</a>'
-            : '<button class="btn sm" onclick="copyText(\'Use the ' + esc(t.id) + ' video theme to edit my clip in raw-videos/\', \'Copied prompt!\')">Use Theme</button>')
+            : '<button class="btn sm" ' + act("copyText", "Use the " + (t.id) + " video theme to edit my clip in raw-videos/", "Copied prompt!") + '>Use Theme</button>')
           + '</div>'
           + '</div>'
           + '</div>';
@@ -1137,6 +1153,12 @@
       const p = w?.posts?.[postIdx];
       if (w && p) copyText('Update weeks/' + w.id + '/' + p.folder + '/post.md: ', 'Copied tweak prompt — paste in your AI agent!');
     };
+
+    document.getElementById('weekSelect').addEventListener('change', (e) => window.selectWeek(e.target.value));
+    const logo = document.querySelector('.blotato-logo');
+    const hideLogo = () => { logo.style.display = 'none'; };
+    logo.addEventListener('error', hideLogo);
+    if (logo.complete && !logo.naturalWidth) hideLogo();
 
     window.addEventListener('hashchange', () => { syncTabFromHash(); renderAll(); });
     window.addEventListener('focus', () => { loadStudio(false, true); });
