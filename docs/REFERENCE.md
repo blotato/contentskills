@@ -51,7 +51,9 @@ and lays the narration underneath. It stops if a shot has no usable piece yet; `
 such shots out, `--all` uses their first candidate. Half size by default; `--scale 1` for full
 1080×1920.
 
-`npm run make <name>` runs check, voice, combine and the quality check in one go. It makes `out/cut.mp4` only from a
+`npm run make <name>` runs check, voice, combine and the quality check in one go; a failed quality
+check fails the run (exit 1) even though the video was produced — pass `--qa-warn` to have the check
+run and report as usual without failing the run. It makes `out/cut.mp4` only from a
 storyboard the user approved on the storyboard page (below), or with `npm run approve <name>` after they say so in chat (pipeline/approve.mjs
 keeps a fingerprint of the approved storyboard in `projects/<name>/approval.json`; any later change needs a new approval;
 `--status` and `--revoke` too). Section previews need no approval; a re-make draws only the frames that changed, and
