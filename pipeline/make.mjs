@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // The whole pipeline in one command: check the storyboard, narrate it, combine the video, check the result (npm run qa).
-//   node pipeline/make.mjs <project> [--scale 1] [--section <id|start-end>] [--no-cache] [--jobs 4]
+//   node pipeline/make.mjs <project> [--scale 1] [--section <id|start-end>] [--no-cache] [--jobs 4] [--qa-warn]
+// --qa-warn: the quality check still runs and is reported (and recorded in make-status.json), but a failed
+// check does not fail the run — the video was produced, so callers (scripts, the dashboard's Make button)
+// should not have to treat a finished render as a failed one. Without it, a failed check exits 1 as before.
 // The final video needs the user's approval of the storyboard first (npm run sketch, then npm run approve); a
 // --section preview does not. It always produces a video. A shot nobody has reviewed yet shows its first candidate that is
 // not rejected, and is listed at the end so it can be reviewed and the video remade.
@@ -52,6 +55,7 @@ try {
   if (!rest.section) {
     console.log('\n— Quality check');
     const failed = await qa([project]) !== 0; if (globalThis.__makeState) globalThis.__makeState.qa = failed ? 'FAIL' : 'PASS';
-    if (failed) { console.log(`\nThe quality check FAILED. Apply each fix above to the storyboard and run: npm run make ${project}`); process.exitCode = 1; }
+    if (failed && process.argv.includes('--qa-warn')) console.log(`\nThe quality check FAILED (see above), but --qa-warn is set: the video stands, and this run does not fail. Apply each fix above to the storyboard and run: npm run make ${project}`);
+    else if (failed) { console.log(`\nThe quality check FAILED. Apply each fix above to the storyboard and run: npm run make ${project}`); process.exitCode = 1; }
   }
 } catch (error) { console.error(error.message); process.exitCode = 1; }
