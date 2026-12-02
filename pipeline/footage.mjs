@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Start a project from recorded footage (a talking head):
-//   node pipeline/footage.mjs <project> <video file> [words.json] [--theme <theme>]
+//   node pipeline/footage.mjs <project> <video file> [words.json] [--theme <theme>] [--style profile|<name>]
+// (no style unless asked: a style that sets colours must match the theme, see styleProblems in check.mjs)
 // Copies the video in as 1080x1920, finds the face through it, and — if there is no storyboard
 // yet — writes a starter one with the theme's base treatment so a video can be made straight away.
 // Word timings: pass a words.json ({words: [{text, start, end}]}); without one the clip is transcribed
@@ -17,6 +18,7 @@ import {transcribe} from './cut.mjs';
 try {
   const args = process.argv.slice(2), themeFlag = args.indexOf('--theme');
   const theme = themeFlag >= 0 ? args.splice(themeFlag, 2)[1] : DEFAULT_THEME;
+  const styleAt = args.indexOf('--style'), styleFlag = styleAt >= 0 ? args.splice(styleAt, 2)[1] : null;
   const uncutFlag = args.indexOf('--uncut'), uncut = uncutFlag >= 0; if (uncut) args.splice(uncutFlag, 1);
   const [project, video, words] = args;
   if (!/^[a-z0-9-]+$/.test(project || '') || !video) throw Error('Usage: node pipeline/footage.mjs <project> <video file> [words.json] [--theme <theme>] [--uncut]');

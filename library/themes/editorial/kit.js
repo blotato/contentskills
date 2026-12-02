@@ -72,15 +72,12 @@
 //   veil(st, parent, {top, bottom, color, strength})   a soft paper (or ink) gradient at the top and/or bottom of footage.
 //   furniture(st, parent, {left, right, y, color})     a rule with a tracked label each end (running head / foot).
 import {clamp, span, mix} from '/library/_shared/kit.js';
+import THEME from './theme.json' with {type: 'json'};
 export {clamp, span, mix};
 
 // ---------------------------------------------------------------- theme
-export const C = {
-  paper: '#EDF0EB', stone: '#D5DBD5', fog: '#C3C8C1', ink: '#26101A', umber: '#4B3933', mute: '#6E625E',
-  wine: '#7A2137', crimson: '#A70A3E', blush: '#DFA78C', clay: '#C98F77', rule: '#9D9D98',
-  maroon: '#4A1222',      // the jacket's red in shadow: the deep ground (paper on maroon 13.9 · blush on maroon 7.6)
-};
-export const F = {head: '"Instrument Serif"', italic: '"Instrument Serif Italic"', serif: '"Bodoni Moda"', sans: '"Inter Tight"', mono: '"DM Mono"'};
+export const C = {...THEME.colors};   // the jacket's red in shadow (maroon) is the deep ground
+export const F = {...THEME.fonts};
 export const FRAME = {width: 1080, height: 1920};
 export const SAFE = {left: 70, top: 250, right: 1010, bottom: 1440};
 export const M = 72;

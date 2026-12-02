@@ -32,7 +32,7 @@ Also read `docs/REFERENCE.md` (storyboard formats), `CLAUDE.md`, and `library/_s
 
 | Path | Contents | Minimum |
 | --- | --- | --- |
-| `theme.json` | `id`, `title`, `summary`, `categories` (in the order below), `pieceFonts`, `colors`, `frame` | |
+| `theme.json` | THE single source of truth. `id`, `title`, `summary`, `categories` (in the order below), `pieceFonts`, `colors` (roles, never hexes in pieces), `fonts` (roles), optional `series`, `radius`, `glow`, `ease`, plus `look` and `frame` (the few values the app reads; keep them in step with `colors`). `kit.js` and the python effects read this one file: there is no separate tokens file and no sync step | |
 | `kit.js` | the drawing kit | |
 | `overlays/` | see-through graphics for footage, 1080×1920, `"over": true` in the catalog. Positions are props; defaults keep the middle of the frame (the face) clear; `props.life` makes them animate out before their time ends | 12 |
 | `text/` | text effects — the same set in every theme so storyboards can switch themes. Title cards (`"tall": true`, must work from 1000×1000 square to 1080×1920): `headline-slam`, `split-stack`, `marquee-wall`, `statement`, `big-number`, `quote-card`, `agenda`, `versus`, `chapter`, `countdown`, `end-card`. Overlays (`"over": true`): `keyword-slam`, `highlight-swipe`, `lower-third`, `side-text`, `marquee-band`, `corner-labels`, `pip-frame`, `sticker` | all 19 |
@@ -124,3 +124,7 @@ CH=$(find .tools/browser -type f -name chrome-headless-shell | head -1)
 - Put the reference and your pieces side by side and judge honestly whether a stranger would say
   they belong to the same style. If not, fix the kit, not individual pieces.
 - `npm run check` on the existing projects must still pass.
+
+## Reference elements are inspiration only
+
+When the owner points at an element (dashboard, screenshot, reel), use it only to get the direction, then design our own visuals with the theme kit. Never copy layout, text, numbers or assets. For `modern`: rounded corners, soft glow, eased motion; the library is being redesigned to this because the first pieces were too basic.

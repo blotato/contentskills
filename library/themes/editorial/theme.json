@@ -27,7 +27,20 @@
     "900 20px Archivo",
     "800 20px Archivo"
   ],
-  "look": {"surface":"#EDF0EB","ink":"#26101A","dim":"#4B3933","line":"#C3C8C1","accent":"#A70A3E","accent2":"#7A2137","head":"Instrument Serif","headWeight":400,"body":"Inter Tight","mono":"DM Mono","card":"paper","radius":2},
+  "look": {
+    "surface": "#EDF0EB",
+    "ink": "#26101A",
+    "dim": "#4B3933",
+    "line": "#C3C8C1",
+    "accent": "#A70A3E",
+    "accent2": "#7A2137",
+    "head": "Instrument Serif",
+    "headWeight": 400,
+    "body": "Inter Tight",
+    "mono": "DM Mono",
+    "card": "paper",
+    "radius": 2
+  },
   "colors": {
     "paper": "#EDF0EB",
     "stone": "#D5DBD5",
@@ -37,7 +50,17 @@
     "wine": "#7A2137",
     "crimson": "#A70A3E",
     "blush": "#DFA78C",
-    "clay": "#C98F77"
+    "clay": "#C98F77",
+    "mute": "#6E625E",
+    "rule": "#9D9D98",
+    "maroon": "#4A1222"
+  },
+  "fonts": {
+    "head": "\"Instrument Serif\"",
+    "italic": "\"Instrument Serif Italic\"",
+    "serif": "\"Bodoni Moda\"",
+    "sans": "\"Inter Tight\"",
+    "mono": "\"DM Mono\""
   },
   "frame": {
     "background": "#EDF0EB",

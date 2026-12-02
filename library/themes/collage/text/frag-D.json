@@ -1,0 +1,58 @@
+[
+ {
+  "id": "collage-tape-frame",
+  "name": "Collage Tape Frame",
+  "group": "Collage decor and frames",
+  "piece": "text/collage-tape-frame",
+  "description": "Thin torn paper border slams around the whole picture (overshoots inward) and four washi tapes stick on the corners; the middle stays clear. Props: life, seed, paper (cream|kraft|white), thickness."
+ },
+ {
+  "id": "collage-corner-scraps",
+  "name": "Collage Corner Scraps",
+  "group": "Collage decor and frames",
+  "piece": "text/collage-corner-scraps",
+  "description": "Clusters of small cut paper shapes (stars, arrows, triangles, discs) pop into the top corners and jitter at 12 fps. Props: life, seed."
+ },
+ {
+  "id": "collage-torn-divider",
+  "name": "Collage Torn Divider",
+  "group": "Collage decor and frames",
+  "piece": "text/collage-torn-divider",
+  "description": "A long torn kraft strip rips across the top band with overshoot, a ransom word slams on it, then it is shaken off. Props: word, y, size, life, seed."
+ },
+ {
+  "id": "collage-marquee",
+  "name": "Collage Marquee",
+  "group": "Collage decor and frames",
+  "piece": "text/collage-marquee",
+  "description": "Kraft ribbon under her chin bounces in; ransom-note words separated by paper stars scroll left at steady speed. Props: words (array or a|b), y, speed, size, life, seed."
+ },
+ {
+  "id": "collage-confetti",
+  "name": "Collage Confetti",
+  "group": "Collage decor and frames",
+  "piece": "text/collage-confetti",
+  "description": "18-30 cut paper confetti scraps burst from the top band and flutter down in 12 fps steps, fading before her head. Props: count, y, life, seed."
+ },
+ {
+  "id": "collage-scribble",
+  "name": "Collage Scribble Highlight",
+  "group": "Collage decor and frames",
+  "piece": "text/collage-scribble",
+  "description": "A rough tomato marker scribble is scrubbed stroke by stroke behind a ransom-note word. Props: word, x, y, size, life, seed."
+ },
+ {
+  "id": "collage-doodles",
+  "name": "Collage Doodles",
+  "group": "Collage decor and frames",
+  "piece": "text/collage-doodles",
+  "description": "Four hand-drawn dashed doodles on paper stickers (star, bolt, spiral, heart) pop in one after another with overshoot. Props: y, life, seed."
+ },
+ {
+  "id": "collage-ticker",
+  "name": "Collage News Ticker",
+  "group": "Collage decor and frames",
+  "piece": "text/collage-ticker",
+  "description": "Torn paper ticker strip slides in from the right with overshoot, ransom-note headline slams on, BREAKING scrap label drops on its corner. Props: text, label, y, life, seed."
+ }
+]

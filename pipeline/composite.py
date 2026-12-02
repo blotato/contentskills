@@ -57,10 +57,32 @@ def timed_effects(image, index, layer):
         image = effect(event['effect'], image, progress, max(0.0, min(1.0, event['amount'] * strength[event['where']](progress))), index, 1, props=props)
     return image
 
+
+TWO_TONE = np.array([255, 0, 255], np.float32)      # BGR of #FF00FF: a piece's marker for "two-tone text" (forest-editorial kit.twoToneInk)
+GREEN_BGR, CREAM_BGR = (39, 50, 22), (223, 235, 239)
+TWO_TONE_GOLD = np.array([0, 255, 255], np.float32)      # BGR of #FFFF00: gold text. Over a bright picture it turns dark gold (readable), over a dark one gold
+GOLD_DARK_BGR, GOLD_BGR = (31, 109, 138), (92, 168, 193)
+
+def two_tone(layer, image):
+    """Opt-in, only where a graphic used the marker colour: those pixels turn green over a bright picture (luma > .5) and cream over a dark one
+    (a hard threshold, not a blend), so big titles stay readable across a bright wall and a dark one. Other layers are returned unchanged."""
+    if layer is None: return layer
+    hit = np.abs(layer[:, :, :3].astype(np.float32) - TWO_TONE).max(axis=2) < 40
+    if layer.shape[2] == 4: hit &= layer[:, :, 3] > 0
+    if not hit.any() and not (np.abs(layer[:, :, :3].astype(np.float32) - TWO_TONE_GOLD).max(axis=2) < 40).any(): return layer
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.shape[:2] == layer.shape[:2] else cv2.resize(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), (layer.shape[1], layer.shape[0]))
+    out = layer.copy(); bright = gray > 127
+    out[hit & bright, :3] = GREEN_BGR; out[hit & ~bright, :3] = CREAM_BGR
+    gold = np.abs(layer[:, :, :3].astype(np.float32) - TWO_TONE_GOLD).max(axis=2) < 40
+    if layer.shape[2] == 4: gold &= layer[:, :, 3] > 0
+    out[gold & bright, :3] = GOLD_DARK_BGR; out[gold & ~bright, :3] = GOLD_BGR
+    return out
+
 def over(image, layer):
     """Lay a graphics frame (BGR, or BGRA with see-through parts) on the picture."""
     if layer is None: return image
-    if layer.shape[2] == 3: return layer          # a full-screen cutaway: the graphics frame has no see-through parts
+    if layer.shape[2] == 3: return layer
+    layer = two_tone(layer, image)          # a full-screen cutaway: the graphics frame has no see-through parts
     alpha = layer[:, :, 3:4].astype(np.float32) / 255
     return (image * (1 - alpha) + layer[:, :, :3] * alpha).astype(np.uint8)
 
@@ -68,6 +90,7 @@ def behind_person(image, layer, index):
     """Lay the graphics marked "behind": "person" on the picture everywhere except where the person is (the person stays in front).
     The person is cut out of the picture as it is shown at this frame (after zoom, look, effects and layout placement)."""
     if layer is None: return image
+    layer = two_tone(layer, image)
     alpha = layer[:, :, 3].astype(np.float32) / 255 if layer.shape[2] == 4 else np.ones(layer.shape[:2], np.float32)
     if not alpha.any(): return image
     m = person_mask(image, index)

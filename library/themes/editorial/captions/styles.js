@@ -14,7 +14,7 @@ const serif = '"Instrument Serif"', ital = '"Instrument Serif Italic"';
 /** A boxed serif phrase: said words solid, the spoken word in the accent, words to come dimmed; emphasis in italic. */
 const boxed = (id, name, description, fg, bg, accent, dim, group = 'Boxed serif') => ({
   id, name, font: 'Instrument Serif', description, group: {maxWords: 3, maxChars: 22},
-  css: `.cap-${id}{bottom:14%;font:400 6.6cqw/1.12 ${serif};color:${fg};letter-spacing:-.005em}
+  css: `.cap-${id}{bottom:18%;font:400 6.6cqw/1.12 ${serif};color:${fg};letter-spacing:-.005em}
         .cap-${id}>span{display:inline-block;background:${bg};padding:.13em .42em .2em;border-radius:.07em}
         .cap-${id} i{font-style:normal;display:inline-block}
         .cap-${id} i.e{font-family:${ital}}
@@ -33,7 +33,7 @@ export const styles = [
   {
     id: 'rise', name: 'Rise', font: 'Instrument Serif', group: {maxWords: 3, maxChars: 20},
     description: 'Each word rises from behind the baseline as it is spoken (a masked reveal, the theme\'s headline move) on an aubergine box that is already the full width of the phrase. Emphasised words are italic blush.',
-    css: `.cap-rise{bottom:14%;font:400 7cqw/1.1 ${serif};color:${PAPER}}
+    css: `.cap-rise{bottom:18%;font:400 7cqw/1.1 ${serif};color:${PAPER}}
           .cap-rise>span{display:inline-block;background:${INK};padding:.12em .42em .2em;border-radius:.07em}
           .cap-rise u{text-decoration:none;display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.12em;margin-bottom:-.12em}
           .cap-rise i{font-style:normal;display:inline-block}.cap-rise i.e{font-family:${ital};color:${BLUSH}}`,
@@ -49,7 +49,7 @@ export const styles = [
   {
     id: 'underline', name: 'Underline', font: 'Instrument Serif', group: {maxWords: 3, maxChars: 22},
     description: 'Ink serif on a soft paper strip; a wine rule draws under the word being spoken. The quietest style, for paper cards and bright walls.',
-    css: `.cap-underline{bottom:14%;font:400 6.6cqw/1.16 ${serif};color:${INK}}
+    css: `.cap-underline{bottom:18%;font:400 6.6cqw/1.16 ${serif};color:${INK}}
           .cap-underline>span{display:inline-block;background:rgba(237,240,235,.94);padding:.12em .42em .22em;border-radius:.07em}
           .cap-underline i{font-style:normal;display:inline-block;background:linear-gradient(${WINE},${WINE}) left 100%/var(--q) .07em no-repeat;padding-bottom:.06em}
           .cap-underline i.e{font-family:${ital};color:${WINE}}`,
