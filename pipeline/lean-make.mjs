@@ -76,7 +76,7 @@ try {
       catch { const parent = dirname(cur); if (parent === cur) return resolve(p); rest.unshift(basename(cur)); cur = parent; }
     }
   };
-  const isStockRender = p => { const c = canonical(p); return basename(dirname(c)) === 'out' && (basename(c) === 'cut.mp4' || basename(c) === 'final.mp4'); };
+  const isStockRender = p => { const c = canonical(p), name = basename(c).toLowerCase(); return basename(dirname(c)).toLowerCase() === 'out' && (name === 'cut.mp4' || name === 'final.mp4'); };
   const guardOut = () => { if (isStockRender(output)) throw Error(`--out cannot be a stock render (${output}): lean-make writes its own file (default out/lean/cut.mp4) and never replaces the stock make's output.`); };
   if (!framesDir) guardOut();
   if (framesDir) mkdirSync(framesDir, {recursive: true}); else mkdirSync(dirname(output), {recursive: true});
