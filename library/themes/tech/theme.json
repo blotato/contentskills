@@ -1,4 +1,5 @@
 {
+  "drawnWithoutPicture": ["d3/big-number", "d3/mosaic-stat", "d3/versus", "d3/timeline", "overlays/emoji-pop","d3/level-columns","text/big-number","text/chapter","text/versus"],
   "id": "tech",
   "title": "Tech",
   "summary": "Rounded, glowing editorial style: frosted dark glass cards with large radii, a soft accent glow that fades in, big tabular numerals with a small dim unit, tracked mono labels, and springy eased motion that settles. Colours and fonts live in this file.",

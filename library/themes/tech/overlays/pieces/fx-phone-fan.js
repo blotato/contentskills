@@ -13,10 +13,11 @@ export function mount(el, props = defaults) {
   const phones = [...Array(n).keys()].map(i => {
     const ang = (i / (n - 1) - .5) * 78, g = st.root.append('g'), x = -pw / 2, y = -R - ph;
     glass(st, g, {x, y, w: pw, h: ph, r: 34});
-    photo(st, g, {x: x + 10, y: y + 10, w: pw - 20, h: ph - 20, r: 26, image: p.images?.[i] ?? null, wash: .1});
+    photo(st, g, {x: x + 10, y: y + 10, w: pw - 20, h: ph - 20, r: 26, image: p.images?.[i] ?? null, wash: .12, sample: i});
     g.append('rect').attr('x', -34).attr('y', y + 18).attr('width', 68).attr('height', 12).attr('rx', 6).attr('fill', C.ink).attr('fill-opacity', .9);
-    g.append('path').attr('d', 'M-12 -16 L18 0 L-12 16 Z').attr('transform', `translate(0 ${y + ph / 2 - 12})`).attr('fill', C.white).attr('fill-opacity', .85).attr('stroke', C.white).attr('stroke-width', 7).attr('stroke-linejoin', 'round').attr('stroke-opacity', .85);
-    mono(g, 0, y + ph - 30, String(p.views[i % p.views.length]), {size: 22, anchor: 'middle', color: C.dim});
+    g.append('path').attr('d', 'M-12 -16 L18 0 L-12 16 Z').attr('transform', `translate(0 ${y + ph * .72})`).attr('fill', C.white).attr('fill-opacity', .85).attr('stroke', C.white).attr('stroke-width', 7).attr('stroke-linejoin', 'round').attr('stroke-opacity', .85);
+    g.append('rect').attr('x', -48).attr('y', y + ph - 54).attr('width', 96).attr('height', 34).attr('rx', 17).attr('fill', C.ink).attr('fill-opacity', .72);
+    mono(g, 0, y + ph - 30, String(p.views[i % p.views.length]), {size: 22, anchor: 'middle', color: C.white});
     return {g, ang, i};
   });
   const life = p.life ?? meta.duration, out = Math.max(2.4, life - .55);
