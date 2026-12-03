@@ -9,6 +9,7 @@
   },
   "scripts": {
     "setup": "node pipeline/setup.mjs",
+    "setup:lite": "node pipeline/setup.mjs --lite",
     "dashboard": "node dashboard/serve.mjs",
     "studio": "node skills/personal-brand-os/scripts/open-viewer.mjs --root .",
     "link": "node pipeline/link.mjs",
@@ -21,6 +22,7 @@
     "mark": "node pipeline/mark.mjs",
     "combine": "node pipeline/combine.mjs",
     "make": "node pipeline/make.mjs",
+    "lean-make": "node pipeline/lean-make.mjs",
     "approve": "node pipeline/approve.mjs",
     "template": "node pipeline/template.mjs",
     "qa": "node pipeline/qa.mjs",

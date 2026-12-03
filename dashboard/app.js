@@ -37,7 +37,7 @@ const dir = id => SHARED[id] ?? `${BASE}/${id}`;
 // A theme that is still being built can set "ownOnly": true in its theme.json: its dashboard then shows only its own pieces (no shared pieces, no shared set pieces).
 const OWN_ONLY = !!(await json(`${BASE}/theme.json`).catch(() => ({}))).ownOnly;
 const SECTIONS = OWN_ONLY ? ORDER : ORDER.includes('effects') ? ORDER.flatMap(id => id === 'effects' ? ['moments', id] : [id]) : ['moments', ...ORDER];
-const catalogs = await Promise.all(SECTIONS.map(id => json(`${dir(id)}/catalog.json`)));
+const catalogs = (await Promise.all(SECTIONS.map(id => json(`${dir(id)}/catalog.json`).catch(() => null)))).filter(Boolean);      // a section whose catalog is not installed is left out
 // Shared pieces (library/_shared/common) are worn by every theme: listed in the theme's section of the same name (marked
 // "shared"), or as their own section when the theme has none. A theme's own piece of the same name wins.
 const COMMON_CATS = ['overlays', 'd3', 'three'];
