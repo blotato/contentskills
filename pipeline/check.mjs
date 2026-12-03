@@ -41,6 +41,10 @@ export function readLibrary(theme = DEFAULT_THEME) {
   // Moments (gta6_poster, reel_flythrough, …) are effects shared by every theme, with their own catalog.
   const moments = join(root, 'library', '_shared', 'signature', 'catalog.json');
   if (existsSync(moments)) for (const item of JSON.parse(readFileSync(moments, 'utf8')).items) effects.add(item.id);
+  const overlayFx = join(root, 'library', '_shared', 'overlay-fx', 'catalog.json');       // overlay effects, shared by every theme
+  if (existsSync(overlayFx)) for (const item of JSON.parse(readFileSync(overlayFx, 'utf8')).items) effects.add(item.id);
+  const elementFx = join(root, 'library', '_shared', 'element-fx', 'catalog.json');         // element effects (coin_rain, gold_type, …), shared by every theme
+  if (existsSync(elementFx)) for (const item of JSON.parse(readFileSync(elementFx, 'utf8')).items) effects.add(item.id);
   return {pieces, captions, effects, transitions};
 }
 
@@ -120,7 +124,9 @@ function planProblems(project, storyboard) {
   // Variety: the plan exists to keep the video moving between kinds of moment. A beat is a phrase, so one visual can span
   // two or three beats: consecutive beats with the same piece count as one moment here.
   const groups = beats.reduce((g, b, i) => { const last = g.at(-1); if (last && b.piece && b.piece === beats[i - 1].piece) last.n.push(i + 1); else g.push({kind: b.kind, n: [i + 1], at: b.at}); return g; }, []);
-  for (let i = 2; i < groups.length; i++) if (groups[i].kind && groups[i].kind === groups[i - 1].kind && groups[i].kind === groups[i - 2].kind)
+  // "visuals": "minimal" (the user asked for a text-led video) waives the variety and picture counts: such a plan is mostly text.
+  const minimal = storyboard.visuals === 'minimal';
+  for (let i = 2; !minimal && i < groups.length; i++) if (groups[i].kind && groups[i].kind === groups[i - 1].kind && groups[i].kind === groups[i - 2].kind)
     problems.push(`Plan beats ${groups[i - 2].n[0]}-${groups[i].n.at(-1)} are three "${groups[i].kind}" moments in a row. Mix it up: big text, just talking, an explainer visual, then text again.`);
   // Pace (with the beat and moment times): something new lands about every 1-1.5 s; a "talk" beat is a short breather.
   const times = beats.flatMap(b => [b.at, ...(b.moments ?? []).map(m => m.at)]).filter(t => typeof t === 'number').sort((a, b) => a - b);
@@ -132,8 +138,36 @@ function planProblems(project, storyboard) {
     beats.forEach((b, i) => { const next = beats[i + 1]?.at; if (b.kind === 'talk' && b.at != null && next != null && next - b.at > 4) problems.push(`Plan beat ${i + 1} is ${(next - b.at).toFixed(1)} s of just talking. A breather works up to about 3 s; then something should land.`); });
   }
   const kinds = new Set(beats.map(b => b.kind)), pictures = beats.filter(b => PICTURE.includes(b.kind)).length;
-  if (beats.length >= 6 && kinds.size < 3) problems.push(`The plan uses only ${[...kinds].join(' and ')}. Use at least three kinds of moment (talk, text, ui, diagram, chart, object, demo).`);
-  if (beats.length >= 4 && pictures < Math.ceil(beats.length / 4)) problems.push(`Only ${pictures} of ${beats.length} beats explain with a picture (ui, diagram, chart, object, demo). Give the key ideas a visual that clarifies them.`);
+  if (!minimal && beats.length >= 6 && kinds.size < 3) problems.push(`The plan uses only ${[...kinds].join(' and ')}. Use at least three kinds of moment (talk, text, ui, diagram, chart, object, demo).`);
+  const needed = Math.ceil(beats.length / (made(project) ? 4 : 3));      // a third; a video that exists keeps the quarter it was made under
+  if (!minimal && beats.length >= 4 && pictures < needed)
+    problems.push(`Only ${pictures} of ${beats.length} beats explain with a picture (ui, diagram, chart, object, demo). Lots of visuals is the default: give at least ${needed} of the beats a visual that clarifies the idea. Only if the user asked for a minimal, text-led video, set "visuals": "minimal" in the storyboard.`);
+  return problems;
+}
+
+/** A video that already exists keeps the picture counts it was made under, so a note on a finished video never fails on a newer rule. */
+const made = project => existsSync(join(root, 'projects', project, 'out', 'cut.mp4'));
+
+/**
+ * Lots of visuals is the default for a shot storyboard (a faceless video from a topic or script), whatever its theme: at
+ * least half the shots show a picture (d3 charts, three.js scenes, lottie, drawings, UI: any piece that draws the idea,
+ * not one that only sets words), and never three words-only shots in a row. When the theme has no piece that draws the
+ * idea, build one in the theme. `"visuals": "minimal"` in the storyboard waives this; set it only when the user asked for
+ * a minimal or text-led video. A video that already exists is not held to it.
+ */
+function shotVisualProblems(project, storyboard) {
+  const shots = storyboard.shots ?? [];
+  if (!shots.length || storyboard.visuals === 'minimal' || made(project)) return [];
+  const base = storyboard.theme ?? DEFAULT_THEME, cache = {}, wordsOf = theme => (cache[theme] ??= wordPieces(theme));
+  const wordsOnly = shot => {
+    const i = pickOf(shot), c = shot.candidates?.[i >= 0 ? i : 0] ?? {}, slots = [c.background, c.visual, c.overlay].flat().filter(s => s?.piece);
+    return !slots.length || slots.every(s => { try { return wordsOf(s.theme ?? base).has(s.piece); } catch { return false; } });
+  };
+  const flags = shots.map(wordsOnly), pictures = flags.filter(f => !f).length, problems = [];
+  if (shots.length >= 2 && pictures < Math.ceil(shots.length / 2))
+    problems.push(`Only ${pictures} of ${shots.length} shots show a picture; the rest only set words. Lots of visuals is the default: give at least half the shots a piece that draws the idea (d3/ charts, three/ scenes, lottie/, drawn overlays), and build one in the "${base}" theme when none fits. Only if the user asked for a minimal, text-led video, set "visuals": "minimal" in the storyboard.`);
+  for (let i = 2; i < flags.length; i++) if (flags[i] && flags[i - 1] && flags[i - 2])
+    { problems.push(`Shots "${shots[i - 2].id}" to "${shots[i].id}" are three words-only shots in a row. Put a picture between them.`); break; }
   return problems;
 }
 
@@ -166,6 +200,27 @@ function captionProblems(project, storyboard) {
   const backed = styles.filter(i => i.backed).map(i => i.id);
   const weak = [...new Set(used)].filter(id => styles.some(i => i.id === id && !i.backed));
   return weak.length && backed.length ? [`captions "${weak.join('", "')}": plain letters with no box, and the picture behind the captions is bright for ${Math.round(light * 100)}% of the clip, so they would fail the contrast check after the make. Use a style with its own box or outline: ${backed.join(', ')}.`] : [];
+}
+
+/**
+ * A style (style/) that carries colours repaints every piece and caption of the theme under it, so a "modern" or "editorial"
+ * video came out sage green with merlot captions (the owner, 2026-11-25). One video, one palette: a style that sets colours may
+ * only sit on the theme it was made for (its `"theme"` field), or be type-only (fonts, pace, notes: leave `colors` and the
+ * caption colours out, as an inline `"style": {...}` can). A video that is already made only gets a warning, so old cuts still re-make.
+ */
+export function styleProblems(project, storyboard) {
+  const spec = storyboard.style; if (!spec) return [];
+  let style = spec, name = 'inline style';
+  if (typeof spec === 'string') {
+    const file = join(root, spec === 'profile' ? 'style/profile.json' : `style/references/${spec}/style.json`); name = `style "${spec}"`;
+    if (!existsSync(file)) return [`${name} does not exist (${file}). Remove "style" from the storyboard or make one with npm run style -- from <reel>.`];
+    style = JSON.parse(readFileSync(file, 'utf8'));
+  }
+  const paints = Object.keys(style.colors ?? {}).length || style.captions?.background?.color || style.captions?.highlight?.color;
+  if (!paints || style.theme === storyboard.theme) return [];
+  const msg = `${name} sets its own colours${style.theme ? ` (made for the "${style.theme}" theme)` : ' and says no theme'}, so it would repaint the "${storyboard.theme}" theme and mix two palettes. Remove "style" from the storyboard (the theme's own colours stay), or keep only its fonts, pace and notes, or use the theme it was made for.`;
+  if (existsSync(join(root, 'projects', project, 'out', 'cut.mp4'))) { console.warn(`Warning: ${msg}`); return []; }
+  return [msg];
 }
 
 /** Every problem `npm run check` reports: pieces, effects, transitions, sounds and the storyboard's own sections. */
@@ -217,7 +272,7 @@ function overuseProblems(storyboard) {
   }
   for (const shot of storyboard.shots ?? []) {
     const pick = (shot.candidates ?? []).find(c => c.status !== 'rejected') ?? shot.candidates?.[0];
-    for (const slot of ['background', 'visual', 'overlay']) { const piece = pick?.[slot]?.theme ? null : pick?.[slot]?.piece; if (piece) (used[piece] ??= []).push(shot.id); }
+    for (const spec of [pick?.background, pick?.visual, pick?.overlay].flat()) { const piece = spec?.theme ? null : spec?.piece; if (piece) (used[piece] ??= []).push(shot.id); }
   }
   return Object.entries(used).filter(([piece, ids]) => limits[piece] && ids.length > limits[piece])
     .map(([piece, ids]) => `"${piece}" is used in ${ids.length} shots (${ids.join(', ')}); at most ${limits[piece]} per video. Give the other lines their own picture.`);
@@ -243,7 +298,7 @@ export function readVoice(project) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    const storyboard = readStoryboard(process.argv[2]), problems = [...cutProblems(process.argv[2], storyboard), ...captionProblems(process.argv[2], storyboard), ...planProblems(process.argv[2], storyboard), ...problemsOf(storyboard)];
+    const storyboard = readStoryboard(process.argv[2]), problems = [...cutProblems(process.argv[2], storyboard), ...styleProblems(process.argv[2], storyboard), ...captionProblems(process.argv[2], storyboard), ...planProblems(process.argv[2], storyboard), ...shotVisualProblems(process.argv[2], storyboard), ...problemsOf(storyboard)];
     if (problems.length) { console.error(`${problems.length} problem(s) in projects/${process.argv[2]}/storyboard.json:\n` + problems.map(p => '  - ' + p).join('\n')); process.exit(1); }
     if (storyboard.footage) {
       console.log(`"${storyboard.title}" · footage, ${storyboard.footage.duration}s · ${(storyboard.overlays ?? []).length} overlays · ${(storyboard.zooms ?? []).length} zooms · ${(storyboard.effects ?? []).length} effects · ${(storyboard.transitions ?? []).length} transitions${storyboard.layouts ? ` · ${storyboard.layouts.length} layout changes` : ''}${(() => { const c = soundCues(storyboard, storyboard.footage.duration), auto = c.filter(x => x.auto).length; return c.length ? ` · ${c.length} sounds${auto ? ` (${auto} automatic)` : ''}` : ''; })()}\n`);

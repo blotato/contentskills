@@ -10,8 +10,9 @@
 //   a change request  kind "change", status "open"   → `npm run review <name>` lists it for Claude Code
 //   a 👍               kind "keep",   status "done"   → ref "fp:<scene fingerprint>", so a 👍 on an older version shows as stale
 // "Make my video" is refused while change requests are open; it records the approval and runs `node pipeline/make.mjs`.
-import {buildTimeline, pickOf} from '/pipeline/timeline.js';
+import {buildTimeline, pickOf, voiceProvider, voiceRuns} from '/pipeline/timeline.js';
 import {settings} from '/library/_shared/settings.js';
+import {showAgentRequest} from '/pipeline/agent-request.js';
 
 // The house mix, from the user's settings (audio.*): the same numbers pipeline/sounds.py mixes the made video with.
 const AUDIO = settings.audio ?? {}, FX = {gain: -14, offset: 6, max: -4, duck: 4, ...AUDIO.effects}, MUSIC = {gain: -15, max: -10, duck: 6, ...AUDIO.music};
@@ -105,7 +106,7 @@ async function board() {
     sfx.buffers = buffers;
     // music bed: its level is set by the house mix below
     bed = timeline.music ? Object.assign(new Audio(`/library/_shared/music/${timeline.music.name}.mp3`), {volume: Math.min(1, .55 * Math.pow(10, (timeline.music.gain ?? -12) / 20 + .25)), preload: 'auto', startAt: timeline.music.start ?? 0}) : null;
-    audio = timeline.shots.filter(t => t.audio && byId[t.id]).map(t => ({at: t.audio.at, duration: t.audio.duration, el: new Audio(`/projects/${project}/voice/${t.audio.file}`)}));
+    audio = voiceRuns(timeline.shots.filter(t => byId[t.id])).map(r => ({at: r.at, offset: r.offset ?? 0, duration: r.duration, el: new Audio(`/projects/${project}/voice/${r.file}`)}));      // a clip per shot, or the user's recording as one stretch
     if (ctx) {
       for (const a of audio) ctx.createMediaElementSource(a.el).connect(mix.voice);
       if (bed) { ctx.createMediaElementSource(bed).connect(mix.music); bed.volume = 1; }
@@ -117,7 +118,8 @@ async function board() {
   const pictures = scenes.every(s => s.ready), spoken = storyboard.footage || Boolean(voice);
 
   // ----- which voice the preview uses, in plain words
-  const want = storyboard.voice?.provider ?? 'kokoro', have = voice?.provider;
+  const want = voiceProvider(storyboard, voice, settings), have = voice?.provider;
+  const unvoiced = want === 'recorded' && !storyboard.footage ? buildTimeline(storyboard, 'usable', !have || have === 'recorded' ? voice : null, {}).shots.filter(s => !s.narrated && /[\p{L}\p{N}]/u.test(s.narration ?? '')).length : 0;
   const ownVoice = have === 'elevenlabs' || have === 'recorded';
   $('voice').replaceChildren(storyboard.footage ? h('span', {class: 'tag own'}, '● Your recording') : !voice ? h('span', {class: 'tag'}, 'No voice yet · timing is estimated')
     : ownVoice ? h('span', {class: 'tag own'}, '● Your voice') : h('span', {class: 'tag'}, '● Draft voice (free)', want === 'elevenlabs' ? h('em', {}, ' · your voice is added when you make the video') : null));
@@ -125,7 +127,7 @@ async function board() {
   // ----- the live picture
   const frame = $('player');
   frame.src = `/pipeline/draft/?project=${project}&render=1&cut=usable${storyboard.footage ? '&embed=1' : ''}`;   // embed: talking videos show the clip too
-  let draft = null, time = Math.min(1.2, scenes[0]?.end || 0), playing = false, last = 0, shown = null;      // a moment with something on screen, not the empty first frame
+  let draft = null, time = Math.min(1.2, (scenes[0]?.end || 0) * .3), playing = false, last = 0, shown = null;      // a moment with something on screen, not the empty first frame
   const ready = new Promise(ok => { const poll = () => (frame.contentWindow?.__ready && frame.contentWindow.draft ? ok(frame.contentWindow.draft) : setTimeout(poll, 100)); frame.addEventListener('load', poll); });
   const fit = () => { const box = $('screen').getBoundingClientRect(); frame.style.transform = `scale(${box.width / 1080})`; };
   new ResizeObserver(fit).observe($('screen')); fit();
@@ -158,12 +160,13 @@ async function board() {
     if (on && on.id !== shown) {                                    // a new scene on screen: bring its panel into view while playing
       shown = on.id;
       const typing = /TEXTAREA|INPUT/.test(document.activeElement?.tagName) && document.activeElement.id !== 'scrub';
-      if (playing && !typing) document.querySelector(`li.scene[data-scene="${on.id}"]`)?.scrollIntoView({block: 'center', behavior: 'smooth'});
+      const narrow = matchMedia('(max-width:760px)').matches;        // on a phone the video is pinned on top: never drag the page down after it
+      if (playing && !typing && !narrow) document.querySelector(`li.scene[data-scene="${on.id}"]`)?.scrollIntoView({block: 'center', behavior: 'smooth'});
     }
     for (const a of audio) {
       const at = time - a.at, due = playing && at >= 0 && at < a.duration;
       if (!due) { if (!a.el.paused) a.el.pause(); continue; }
-      if (a.el.paused || Math.abs(a.el.currentTime - at) > .25) { a.el.currentTime = at; a.el.play().catch(() => {}); }
+      if (a.el.paused || Math.abs(a.el.currentTime - a.offset - at) > .25) { a.el.currentTime = a.offset + at; a.el.play().catch(() => {}); }
     }
   }
   const loop = now => { if (!playing) return; seek(time + (now - last) / 1000); last = now; if (time >= duration) return stop(); requestAnimationFrame(loop); };
@@ -202,6 +205,8 @@ async function board() {
 
   // ----- feedback per scene
   let notes = [], status = null;
+  // Reference the agent by name, if it's known
+  const nameAgent = text => status?.agent ? text.replace(/\b(?:[Yy]our|my) agent\b/g, status.agent) : text;
   const drafts = {};          // what they are typing per scene, kept across redraws
   const seen = store.get(`sb:${project}:seen`) ?? {};          // what this viewer last saw of each scene, to badge "Updated"
   const firstVisit = !Object.keys(seen).length;
@@ -346,7 +351,7 @@ async function board() {
     const old = status && glance.made < status.modified - 2000;       // the storyboard changed after these frames were drawn
     $('glance').hidden = false;
     $('glance').replaceChildren(h('h2', {}, 'Your video at a glance'),
-      h('p', {class: old ? 'old' : ''}, old ? 'These pictures are from an older version of the storyboard. Ask Claude to refresh them.' : `One picture every ${glance.step} s, as the video will look. Click one to jump there.`),
+      h('p', {class: old ? 'old' : ''}, old ? nameAgent('These pictures are from an older version of the storyboard. Ask your agent to refresh them.') : `One picture every ${glance.step} s, as the video will look. Click one to jump there.`),
       h('div', {class: 'row'}, glance.frames.map(f => h('button', {type: 'button', title: `${secs(f.t)} s`, onclick: () => scrubTo(f.t)},
         h('img', {src: `/projects/${project}/out/review/strip/${f.file}?v=${glance.made}`, alt: `The video at ${secs(f.t)} s`, loading: 'lazy'}), h('span', {}, `${secs(f.t)} s`)))));
   }
@@ -384,27 +389,32 @@ async function board() {
     const lines = [];
     if (make?.running) lines.push(h('b', {}, 'Making your video… '), `started ${new Date(make.started).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}. You can close this page.`);
     else if (make && make.code === 0) lines.push(h('b', {}, 'Your video is ready. '), h('a', {href: `/pipeline/review/?project=${project}`}, 'Watch it →'));
-    else if (make && make.qa === 'FAIL') lines.push(h('b', {class: 'bad'}, 'Your video is made, but it failed the quality check. '), 'Tell Claude “fix the quality check”, or ', h('a', {href: `/pipeline/review/?project=${project}`}, 'watch it →'));
-    else if (make && make.code !== 0) lines.push(h('b', {class: 'bad'}, 'Something went wrong while making it. '), 'Tell Claude “the make failed”. The details are below.');
-    else if (open) lines.push(h('b', {}, `${plural(open, 'note')} saved.`), ' Send them to Claude to apply, then make the video.');
+    else if (make && make.qa === 'FAIL') lines.push(h('b', {class: 'bad'}, 'Your video is made, but it failed the quality check. '), nameAgent('Tell your agent “fix the quality check”, or '), h('a', {href: `/pipeline/review/?project=${project}`}, 'watch it →'));
+    else if (make && make.code !== 0) lines.push(h('b', {class: 'bad'}, 'Something went wrong while making it. '), nameAgent('Tell your agent “the make failed”. The details are below.'));
+    else if (open) lines.push(h('b', {}, `${plural(open, 'note')} saved.`), nameAgent(' Send them to your agent to apply, then make the video.'));
     else if (!pictures) lines.push(h('b', {}, 'Pictures on the way…'));
+    else if (unvoiced) lines.push(h('b', {}, 'Record your voiceover first. '), nameAgent('Give the recording to your agent: the video is made from your voice.'));
     else lines.push(h('b', {}, 'Type a note on any scene to change it,'), ' or make the video as it is.');
     $('state').replaceChildren(...lines);
     // the button and what it costs
     const btn = $('approve');
-    btn.disabled = Boolean(make?.running) || (!open && !pictures);
+    btn.disabled = Boolean(make?.running) || (!open && (!pictures || Boolean(unvoiced)));
     btn.dataset.mode = open ? 'notes' : 'make';
-    btn.textContent = make?.running ? 'Making…' : open ? 'Send my notes to Claude' : status.video && a.approved ? 'Make it again' : 'Make my video';
-    btn.title = open ? 'Copies one line to paste into Claude Code; it applies every note' : !pictures ? 'Wait until every scene has its picture' : '';
+    btn.textContent = make?.running ? 'Making…' : open ? nameAgent('Send my notes to my agent') : status.video && a.approved ? 'Make it again' : 'Make my video';
+    btn.title = open ? 'Copies one line to paste into your agent; it applies every note' : !pictures ? 'Wait until every scene has its picture' : unvoiced ? 'Your recorded voiceover comes first' : '';
     const chars = (storyboard.shots ?? []).reduce((n, s) => n + (s.narration?.length ?? 0), 0);
     const paid = want === 'elevenlabs' && have !== 'elevenlabs';
     $('cost').textContent = !make?.running && paid ? `uses about ${Math.ceil(chars / 50) * 50} ElevenLabs credits` : '';   // only shown when it costs something
-    $('copy').hidden = true;
+    if (!open) $('agent-request-card').hidden = true;
     const log = $('log'); log.hidden = !make || make.code === 0;
     if (make && !log.hidden) { const end = log.scrollTop + log.clientHeight >= log.scrollHeight - 8; log.textContent = make.log.join('\n'); if (end) log.scrollTop = log.scrollHeight; }
   }
   $('approve').addEventListener('click', async () => {
-    if ($('approve').dataset.mode === 'notes') return $('copy').click();
+    if ($('approve').dataset.mode === 'notes') {
+      const prompt = `Apply my storyboard changes for ${project} (npm run review ${project}).`;
+      $('agent-request-card').hidden = false;
+      return showAgentRequest($('agent-request'), prompt, status?.agent);
+    }
     try {
       if (!status.approval.approved) await send('POST', api + 'approve');
       await send('POST', api + 'make', {scale: $('quick').checked ? .5 : 1});
@@ -412,10 +422,7 @@ async function board() {
       await refresh();
     } catch (error) { toast(error.message, true); await refresh(); }
   });
-  $('copy').addEventListener('click', async () => {
-    const text = `Apply my storyboard changes for ${project} (npm run review ${project}).`;
-    try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into Claude Code.'); } catch { toast(text); }
-  });
+  $('agent-request-close').addEventListener('click', () => { $('agent-request-card').hidden = true; });
 
   // ----- keep in step with Claude: requests it answers, a storyboard it changes, a make that runs
   let shownModified = null;
@@ -424,7 +431,7 @@ async function board() {
     const next = review.marks.filter(m => m.stage === 'storyboard');
     const changed = JSON.stringify(next) !== JSON.stringify(notes) || state.modified !== status?.modified;
     notes = next; status = state;
-    if (shownModified && state.modified !== shownModified) { toast('Claude changed the storyboard. Loading the new version…'); setTimeout(() => location.reload(), 900); return; }
+    if (shownModified && state.modified !== shownModified) { toast(nameAgent('Your agent changed the storyboard. Loading the new version…')); setTimeout(() => location.reload(), 900); return; }
     shownModified ??= state.modified;
     if (changed) { drawGlance(); drawScenes(); }
     drawState();
@@ -441,7 +448,7 @@ async function levels(ctx, project, timeline, audio) {
   const frames = (buf, hop = .05) => { const d = buf.getChannelData(0), n = Math.round(hop * buf.sampleRate), out = [];
     for (let i = 0; i + n <= d.length; i += n) { let e = 0; for (let j = i; j < i + n; j++) e += d[j] * d[j]; out.push(Math.sqrt(e / n)); } return out; };
   const clips = await Promise.all(audio.map(a => dec(a.el.src).catch(() => null)));
-  let peak = 0; const all = clips.map(c => (c ? frames(c) : [])); for (const f of all) for (const v of f) peak = Math.max(peak, v);
+  let peak = 0; const all = clips.map((c, i) => (c ? frames(c).slice(Math.round(audio[i].offset / .05), Math.round((audio[i].offset + audio[i].duration) / .05) || undefined) : [])); for (const f of all) for (const v of f) peak = Math.max(peak, v);
   const gate = peak * Math.pow(10, -30 / 20), talk = []; let sum = 0, cnt = 0;
   all.forEach((f, i) => f.forEach((v, k) => { if (v > gate) { sum += v; cnt++; const at = Math.floor(audio[i].at / .05) + k; for (let r = 0; r < 5; r++) talk[at + r] = true; } }));
   const vRms = cnt ? sum / cnt : .05, out = {target: TARGET, speech: talk};

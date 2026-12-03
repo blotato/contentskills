@@ -10,7 +10,7 @@ import {spawnSync} from 'node:child_process';
 import {copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {buildTimeline, checkStoryboard, describe, faceInFrame, DEFAULT_FORMAT} from './timeline.js';
+import {buildTimeline, checkStoryboard, describe, faceInFrame, DEFAULT_FORMAT, DEFAULT_THEME} from './timeline.js';
 import {root, readLibrary, libraryOf, readStoryboard, readVoice} from './check.mjs';
 import {openDraft} from './browser.mjs';
 import {combineFootage} from './combine.mjs';
@@ -34,7 +34,7 @@ async function shotPanels(project, storyboard, raw) {
         await draft.evaluate(`window.draft.seek(${shot.start + (shot.end - shot.start) * .85})`);
         const src = join(raw, `${n + 1}-${LETTERS[i]}.jpg`); writeFileSync(src, await draft.screenshot());
         const c = shot.candidates[i], status = c.status ?? 'draft';
-        const tags = [c.visual && pieceName(c.visual), c.background && `background: ${pieceName(c.background)}`, c.effect && `effect: ${c.effect.name}`].filter(Boolean);
+        const tags = [c.visual && pieceName(c.visual), ...[c.overlay].flat().map(o => o?.piece && `overlay: ${pieceName(o)}`), c.background && `background: ${pieceName(c.background)}`, c.effect && `effect: ${c.effect.name}`].filter(Boolean);
         row.panels.push({src, name: `${n + 1}${LETTERS[i]}`, label: LETTERS[i], tags, status, picked: shot.pick === i, face: null, boxes: []});
       }
       rows.push(row);
@@ -98,7 +98,7 @@ function page(project, storyboard, {rows, cols, footage}, panelW) {
   .st{display:inline-block;margin-top:6px;font-style:normal;font-size:11px;padding:1px 6px;border-radius:4px;background:#eee}
   .st.usable{background:#dcefd8} .st.rejected{background:#f3d6d2}
   </style></head><body><h1>${esc(storyboard.title ?? project)}</h1>
-  <div class="sub">Sketch · theme ${esc(storyboard.theme ?? 'modern')} · real pieces in their real positions, drawn as pencil — approve the layout, then <code>npm run approve ${esc(project)}</code> and <code>npm run make ${esc(project)}</code></div>
+  <div class="sub">Sketch · theme ${esc(storyboard.theme ?? DEFAULT_THEME)} · real pieces in their real positions, drawn as pencil — approve the layout, then <code>npm run approve ${esc(project)}</code> and <code>npm run make ${esc(project)}</code></div>
   <div class="key"><span><b style="background:#d63c3c"></b>face (keep clear)</span><span><b style="background:#f08c28"></b>graphic box (numbered)</span><span><b style="background:#5aa0c8"></b>app safe zone</span></div>
   ${body}</body></html>`;
 }

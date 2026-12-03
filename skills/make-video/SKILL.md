@@ -55,7 +55,7 @@ before choosing a theme or writing a storyboard. Reading its script or notes is 
   longest still stretch) and write the numbers into `reference.md`. A contact sheet shows the look, not the pace: step
   through the first 6 s at 6 frames a second (`fps=6,tile=12x3`) and note what lands on which word.
 - **Pick the theme that matches.** Then say in one line which theme or UI kit matches and what differs. If none
-  matches, adapt or build one; do not fall back on the default (`modern`).
+  matches, adapt or build one; do not fall back on the default (`editorial`).
 - **Compare before reporting.** Put the reference's sheet beside your own (`npm run frames ... -- --sheet`) at the same
   beats and fix what does not match. Then render a section of ours and run `npm run pace` on it: our visual hits per
   second and longest still stretch must be within about 20% of the reference's before the storyboard goes to the user.
@@ -80,23 +80,28 @@ before choosing a theme or writing a storyboard. Reading its script or notes is 
 
 ## 3. The storyboard standard
 
-1. **Start from the ideas, not the library.** Write the visual plan first (AGENTS.md, "The visual plan"): for each
+1. **Lots of visuals by default.** Unless the user asks for a minimal or text-led video, most beats show a picture that
+   explains the line (chart, 3D scene, lottie, drawing, UI), never only the sentence in big type. If the theme has nothing
+   that draws the subject (an animal, a place, an object), build a piece in the theme. `check` fails a shot storyboard
+   with fewer than half picture shots, and a plan with fewer than a third picture beats; `"visuals": "minimal"` (only on
+   the user's word) waives it. A video that already exists keeps the counts it was made under.
+2. **Start from the ideas, not the library.** Write the visual plan first (AGENTS.md, "The visual plan"): for each
    beat, its kind (big text, just talking, or a picture that explains), then the theme piece that draws it, or a new
    piece built in the theme. Keep it varied; the key ideas get explanatory visuals; plan the story sounds (risers into reveals, hits on the big
    line, silence before a punchline). `check` enforces it on new projects.
-2. **Audition 2–4 candidates and pick by looking.** Put the real content in, render stills side by side, keep the one
+3. **Audition 2–4 candidates and pick by looking.** Put the real content in, render stills side by side, keep the one
    that reads fastest on a phone. Record what was tried and why the winner won (`auditions.md` in the project).
-3. **Every beat has a job** — hook, proof, demo, contrast, turn, payoff, ask. If a visual does not make the spoken
+4. **Every beat has a job** — hook, proof, demo, contrast, turn, payoff, ask. If a visual does not make the spoken
    point land faster than the words alone, cut it.
-4. **Contrast between neighbours**: consecutive beats differ in layout, scale, colour or direction of motion.
+5. **Contrast between neighbours**: consecutive beats differ in layout, scale, colour or direction of motion.
    Strongest visual on the strongest line.
-5. **Pace**: something changes every half second to a second, on stressed words; nothing sits still for more than
+6. **Pace**: something changes every half second to a second, on stressed words; nothing sits still for more than
    about a second. In a shot video (no footage) this means **one shot per phrase, not per sentence** (about 1-1.5 s),
    hard cuts inside a sentence (no transition) and a short punch between sentences, **timed beats inside every shot**
    (a stamp, strike, chip, tick or counter on the key word, from the word times), and `"lead": 0` in the storyboard
    so each shot opens on its first word instead of 0.1 s of silence (cut the take mid-pause, a hair after each last
    word). One scene per sentence at 2.4 s a shot reads as much slower than a fast-cut reference.
-6. **True data.** Numbers come from the script or from the project itself (`"use": "project"` pieces read the edit
+7. **True data.** Numbers come from the script or from the project itself (`"use": "project"` pieces read the edit
    decision list and the storyboard). Never invent figures — unless the user asks for made-up ones in their own video;
    then do it only where asked and record it in the project (a comment in the generator and a line in `auditions.md`).
 
@@ -109,6 +114,7 @@ project has one, edit the script and re-run it, never the JSON.
 ```sh
 npm run check <name>      # every piece, effect, transition exists; prints the running order and sections
 npm run voice <name>      # free local narration with real word timings (only changed lines are redone)
+npm run voice <name> -- --from <recording>   # narration from a recording: cuts and stitches the recording of the script to create the voice track for the script
 npm run stills <name>     # out/review/<nn>-<shot>.jpg: every candidate side by side — open them and judge
 npm run mark <name> <shot> <A|B|…> <usable|rejected|pick>
 npm run sketch <name>     # one still image of the whole storyboard: look at every shot for words cut off by the frame edge and captions on the drawing, and fix before sending
@@ -156,7 +162,7 @@ npm run make <name>       # check + voice + combine -> out/cut.mp4 (full 1080x19
     crowd (AGENTS.md, "Sound effects follow the picture"). Do not write a `sounds` list by hand; override one moment with
     `"sound": "<sfx id>"` / `null` on that entry (`library/_shared/sfx/`, `gain` −10 to −20 dB, `siren` about −24).
     The voice is never altered; check `out/sound-report.json` after a make.
-11. **Approval.** `npm run check <name>`, check the layout with `npm run sketch <name>` (no rendering at this stage), then send the user the storyboard page (`/pipeline/storyboard/?project=<name>`) and a
+11. **Approval.** `npm run check <name>`, check the layout with `npm run sketch <name>` (no rendering at this stage), then send the user the storyboard link printed by `npm run link <name>` and a
     beat-by-beat summary, and stop. After they approve:
     `npm run approve <name>`, `npm run make <name>`. Fixing a FAIL in the final quality check needs no new approval.
     Approval is needed once: after the first video, the user's notes are applied and the video re-made directly.
@@ -243,6 +249,7 @@ You cannot watch video or hear sound. Look at stills, and say so: ask the user t
 | `npm run link [<name> [review]]` | Prints the right link (dashboard, storyboard page or review page); starts the server if needed |
 | `npm run check <name>` | Validate the storyboard; print the running order and the sections |
 | `npm run voice <name>` | Narrate a shot storyboard locally (free) |
+| `npm run voice <name> -- --from <recording> [--list \| --shot … --accept …]` | Narrate it with the user's own recording: finds each line in it and makes the one voice track the shots follow |
 | `npm run stills <name>` / `npm run mark …` | Review candidates of a shot storyboard without a browser |
 | `npm run cut <name> <raw video> [-- --list \| --drop … --keep …]` | Tighten a raw take; writes `edit/` |
 | `npm run transcribe <video> <words.json>` | Word timings only |

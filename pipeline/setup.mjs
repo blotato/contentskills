@@ -2,13 +2,19 @@
 // One-time setup: installs the pipeline's own tools into .tools/ .
 //   npm run setup
 // - Python environment for the local voice (Kokoro)      -> .tools/venv-voice
-// - Python environment for effects and transitions (OpenCV, moderngl) -> .tools/venv-effects
+// - Python environment for effects and transitions (OpenCV, moderngl, Pillow) -> .tools/venv-effects
 // - Python environment for transcribing footage (faster-whisper) -> .tools/venv-transcribe
 // - The Kokoro voice model (about 380 MB)                -> .tools/voice-models
 // - The Whisper small.en speech model (about 470 MB)     -> .tools/transcribe-models
 // - A headless Chrome for combining video                -> .tools/browser
 // - The example and gallery videos, when the clone only has their Git LFS placeholders
 // Needs `uv` and FFmpeg on PATH. Safe to run again: finished steps are skipped.
+//
+//   npm run setup -- --lite    about 1 GB instead of about 2.5 GB (with a shallow clone that skips the LFS videos): everything a video from a topic or script needs
+//                              (voice, effects, browser), without the example and gallery videos and without the footage
+//                              tools (transcriber), and with no package download cache kept. A plain `npm run setup`
+//                              later adds what was left out.
+//   npm run setup -- --media   only the example and gallery videos (for a lite install that wants the gallery)
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {cpSync, createReadStream, createWriteStream, existsSync, mkdirSync, openSync, readSync, closeSync, renameSync, rmSync, statSync} from 'node:fs';
@@ -18,10 +24,20 @@ import {join} from 'node:path';
 import {root, tools, paths, voiceModelFiles, findFile, browserName} from './tools.mjs';
 
 const WIN = process.platform === 'win32';
+const LITE = process.argv.includes('--lite'), MEDIA_ONLY = process.argv.includes('--media');
 // Windows on ARM: OpenCV, the speech tools and the voice runtime publish no ARM builds for Windows, so the environments
 // use the x64 Python there (Windows runs it through its built-in emulation). Everywhere else: the machine's own Python.
 const WIN_ARM = WIN && [process.arch, process.env.PROCESSOR_ARCHITECTURE, process.env.PROCESSOR_ARCHITEW6432].some(a => /arm64/i.test(a ?? ''));
 const PYTHON = WIN_ARM ? 'cpython-3.13-windows-x86_64-none' : '3.13';
+// Windows: keep uv's Python inside the project. uv's default place is AppData, and an app installed as a Windows package (the
+// Claude desktop app) has its AppData writes redirected, so the folder link uv makes there points at nothing and every
+// environment fails ("Missing expected target directory for Python minor version link"). And trust the certificates Windows
+// trusts: with an antivirus or company proxy that checks downloads, uv's own list refuses them ("UnknownIssuer").
+// A value the user has set themselves is left alone.
+if (WIN) {
+  process.env.UV_PYTHON_INSTALL_DIR ??= join(tools, 'uv-python');
+  process.env.UV_SYSTEM_CERTS ??= '1'; process.env.UV_NATIVE_TLS ??= '1';      // the newer and the older name of the same setting
+}
 const run = (command, args) => { if (spawnSync(command, args, {stdio: 'inherit', shell: WIN && command === 'npx'}).status !== 0) throw Error(`${command} ${args[0]} failed`); };
 const has = command => spawnSync(WIN ? 'where' : 'which', [command]).status === 0;
 const sha256 = async file => { const hash = createHash('sha256'); await pipeline(createReadStream(file), hash); return hash.digest('hex'); };
@@ -76,7 +92,7 @@ function venv(name, python, requirements, probe) {
   const dir = join(python, '../..');
   rmSync(dir, {recursive: true, force: true});
   run('uv', ['venv', '--python', PYTHON, '--quiet', dir]);
-  run('uv', ['pip', 'install', '--quiet', '--python', python, '-r', join(root, 'pipeline', requirements)]);
+  run('uv', ['pip', 'install', '--quiet', ...(LITE ? ['--no-cache'] : []), '--python', python, '-r', join(root, 'pipeline', requirements)]);
   if (spawnSync(python, ['-c', probe]).status !== 0) throw Error(`${name} environment installed but does not import correctly`);
   // The probe passes without them, but downloads and checksums need these two modules, the ones Smart App Control blocks.
   if (smartAppControl() === 1 && spawnSync(python, ['-c', 'import _socket, _hashlib']).status !== 0)
@@ -94,18 +110,21 @@ function smartAppControl() {
 try {
   if (WIN_ARM) console.log('Windows on ARM: using the x64 Python for the environments (the video tools have no ARM builds for Windows).');
   if (smartAppControl() === 1) console.log('! Windows Smart App Control is on. It may block parts of the Python that setup installs; if Windows reports a block, setup stops. Keep your protections on (docs/GUIDE.md, "Windows").');
-  await media();
+  if (MEDIA_ONLY) { await media(); process.exit(0); }
+  if (LITE) console.log('Lite setup: the voice, effects and browser for videos from a topic or script (about 1 GB).');
+  else await media();
   for (const command of ['uv', 'ffmpeg']) if (!has(command)) throw Error(`"${command}" is required and was not found on PATH.`);
   mkdirSync(tools, {recursive: true});
   venv('voice', paths.voicePython, 'requirements-voice.txt', 'import kokoro_onnx, phonemizer, soundfile');
-  venv('effects', paths.effectsPython, 'requirements-effects.txt', 'import cv2, numpy, moderngl');
-  venv('transcribe', paths.transcribePython, 'requirements-transcribe.txt', 'import faster_whisper, av');
+  venv('effects', paths.effectsPython, 'requirements-effects.txt', 'import cv2, numpy, moderngl, PIL');
+  if (!LITE) venv('transcribe', paths.transcribePython, 'requirements-transcribe.txt', 'import faster_whisper, av');
+  else if (!existsSync(paths.transcribePython)) console.log('· footage tools left out (to edit your own clips later: npm run setup, about 600 MB more)');
 
   // The speech model: faster-whisper downloads it the first time footage is transcribed.
   mkdirSync(paths.transcribeModels, {recursive: true});
   const speech = join(paths.transcribeModels, 'faster-whisper-small.en');
   if (existsSync(join(speech, 'model.bin'))) console.log('✓ speech model: small.en');
-  else console.log('· speech model small.en will be downloaded the first time footage is transcribed');
+  else if (!LITE) console.log('· speech model small.en will be downloaded the first time footage is transcribed');
 
   mkdirSync(paths.voiceModels, {recursive: true});
   for (const file of voiceModelFiles) {
@@ -125,4 +144,5 @@ try {
   }
   console.log(`✓ headless browser`);
   console.log('\nSetup complete. Next: npm run dashboard, then ask your agent for a video (docs/REFERENCE.md has two walkthroughs).');
+  if (LITE) console.log('Lite setup: the gallery and example videos are placeholders (npm run setup -- --media fetches them), and editing your own clips or narrating with your own recording needs a full npm run setup.');
 } catch (error) { console.error('Setup failed: ' + error.message); process.exitCode = 1; }

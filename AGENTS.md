@@ -8,6 +8,13 @@
 4. Run `npm run link`, open the address it prints, and tell the user: "Ask me for a video whenever you're ready."
 The details, written for a user who has never used a terminal, are in "Set me up" below.
 
+**Lite setup** ("setup lite", "setup contentskills lite", a small or light install, little disk space): clone without
+history and without the Git LFS videos (Git for Windows ships git-lfs, which would otherwise pull about 450 MB):
+`git -c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.required=false clone --depth 1 https://github.com/blotato/contentskills`
+and run `npm run setup:lite` in step 3 (about 1 GB in all instead of about 2.5 GB). It has everything for faceless videos from a topic or script in the built-in voice, and leaves out the example
+and gallery videos (`npm run setup -- --media` adds them) and the footage tools for editing the user's own clips or narrating with their own recording (a
+plain `npm run setup` adds them; `npm run cut` and `npm run voice` say so if they are missing). Say this to the user in one line.
+
 "setup blotato contentskills" always means this repository (https://github.com/blotato/contentskills), never the older
 `blotato-skills` one, whose skills moved here. Besides the video skills, `skills/` holds the writing skills (content-coach,
 brand-brief, post-writer, post-grader, viral-hooks, repurpose, post-scheduler), `personal-brand-os` (weekly 7-day calendar,
@@ -68,6 +75,8 @@ Everything about the person using this tool lives in two files, not in code, pie
   - `audio`: `voiceLufs` (the house voice level, default -14; a storyboard's `"voiceLufs"` still wins for one video),
     `truePeak`, and the mix against the voice: `music.{gain, max, duck}`, `effects.{gain, offset, max, duck}`.
   - `captions.bottom`: where they like the caption line (frame pixels); use it as `captionAt` when a storyboard sets one.
+  - `voice.provider`: the voice a shot video gets when its storyboard names none ("Voice", below). Set it to `recorded`
+    for a user who always narrates in their own voice.
   - `style.cookiesBrowser`: the browser `npm run style -- from <url>` may borrow a login from. Empty until they say so.
 - `style/profile.json` (git-ignored; `style/profile.example.json` is the template): their look and learnt tastes
   ("Styles", below).
@@ -105,8 +114,10 @@ storyboard, a piece or this file. Code reads them with `pipeline/settings.mjs` (
 - One render of a project at a time: `make` and `combine` take `out/.make.lock` (`pipeline/lock.mjs`) and wait, saying who
   holds it, while another run (another session, the user's review page's apply run) renders that project; `--no-wait` stops instead.
   A lock left by a crashed run is taken over. Before editing a project's storyboard, check no one else is mid-render on it.
-- The **Make a new version** button on the review page starts `claude -p` with the same request (`dashboard/serve.mjs`,
-  `/apply`, log in `out/apply.log`): it keeps the current cut as the next `cut-v<n>.mp4`, applies the open notes, re-makes and marks them done.
+- **Make a new version** prepares a request to keep the current cut as the next `cut-v<n>.mp4`, apply open notes, re-make and mark them done.
+  **Fix Now** and **Apply now** prepare a request for one note. If Claude Code is available and ChatGPT or Codex was not the last to run `npm run link <name>`, the review page starts it with `claude -p` with the same request (`dashboard/serve.mjs`,
+  `/apply`, log in `out/apply.log`).
+  Otherwise the editor copies the request for the user to paste into their current chat.
 - When they are happy they press **Finish video ✓**: the version on screen is copied to `out/final.mp4`, recorded in
   `projects/<name>/final.json` and downloaded; My videos shows it as Final. Never overwrite `out/final.mp4` yourself.
 - **No new storyboard approval at this stage.** Once the first video exists, apply the user's notes on the finished video and
@@ -157,14 +168,25 @@ effect the page cannot play live.
 change to `storyboard.json` before that needs a new approval. After the first video, changes from the user's video notes need none. Run `npm run approve` only after they have said they approve,
 never on your own judgement. Section previews (`--section`), stills and sketches need no approval. A template that
 renders by itself (`compare-videos`) has no storyboard: show the user the filled-in spec and wait for approval before running it.
-Also stop for things that cost money or publish something (paid voices, posting), or when the brief is genuinely ambiguous.
+Also stop for things that cost money or publish something (paid voices, posting), for the user's recording when they narrate it themselves, or when the brief is genuinely ambiguous.
 
 **From a topic or script**
 
-1. Write `projects/<name>/storyboard.json`: one shot per spoken line, 2–3 candidate pieces per shot,
-   all from one theme (`"theme": "modern"` unless told otherwise).
+1. Write the visual plan first (`projects/<name>/plan.json`, "The visual plan" below, with `"plan": "plan.json"` in the
+   storyboard), then `projects/<name>/storyboard.json`: one shot per spoken line, 2–3 candidate pieces per shot,
+   all from one theme (`"theme": "editorial"` unless told otherwise). **Lots of visuals is the default**: most shots
+   show a picture that explains the line (a d3 chart, a three.js scene, lottie, a drawing, a UI), not the line set in
+   type. When the theme has no piece that draws the subject, build one in the theme. `npm run check` fails a shot
+   storyboard where fewer than half the shots show a picture or three words-only shots run in a row (a video that
+   already exists keeps the counts it was made under). Only when the user asks for a minimal or text-led video, set
+   `"visuals": "minimal"` (it waives the picture counts and the plan's variety rules).
 2. `npm run check <name>` — fix anything it reports.
-3. `npm run voice <name>` — free local narration with real word timings.
+3. `npm run voice <name>` — free local narration with real word timings. If narration is given by the user: put
+   `"voice": {"provider": "recorded"}` in the storyboard, send them the script as plain lines and stop until they give
+   a recording of it (one audio or video file, read in order; stumbles and retakes are fine). If they already have
+   one, transcribe it (`npm run transcribe`) and write the narration from what they said. Then
+   `npm run voice <name> -- --from <recording>` makes the voice track from it ("Voice", below); the shots take their
+   lengths from it, so steps 4 to 6 come after it.
 4. `npm run stills <name>` — then open each image in `out/review/` and judge the candidates yourself:
    does it show what the line says, is every label readable, is anything cut off?
 5. `npm run mark <name> <shot> <A|B|…> <usable|rejected|pick>` for each decision. If no candidate
@@ -235,7 +257,7 @@ a stamp, strike, chip or count lands on). With a reference, measure both with `n
 In a shot video set `"lead": 0` so cuts land on the first word.
 
 Then read the sequence as a whole: does it keep changing? Never the same kind three beats running; at least three kinds
-in a video; at least a quarter of the beats explain with a picture.
+in a video; at least a third of the beats explain with a picture (lots of visuals is the default).
 
 **Pass 2, the theme.** For each beat pick the piece in the base theme that draws that picture (overlays, d3 charts,
 three.js scenes, lottie, UI kits; check catalogs and `/dashboard/?theme=<theme>`). When none does, **build it in the
@@ -259,7 +281,7 @@ A beat is a phrase; one visual may span several beats (same `piece`, counted onc
 extra hits inside a beat (`at` + `what`). `npm run footage` puts `"plan":
 "plan.json"` in the storyboard, and from then on `npm run check` (and `make`) fails when the plan is missing or
 incomplete, when one kind runs three beats in a row, when it uses fewer than three kinds (six beats or more), when
-fewer than a quarter of the beats explain with a picture, when a picture beat uses a words-only piece, when a piece
+fewer than a third of the beats explain with a picture (unless the user asked for `"visuals": "minimal"`), when a picture beat uses a words-only piece, when a piece
 does not exist yet, when the storyboard does not show a beat's piece at its moment, when a planned sound cue is
 not in the storyboard around its beat, when nothing new lands for more than 3 s (outside a
 `talk` beat), or when a `talk` beat runs over 4 s. Title each section with its
@@ -278,6 +300,9 @@ A storyboard is where the video is won or lost. Hold every one to this:
   every graphic box and the face go inside it from the first storyboard; the user should never have to ask.
   `npm run check` refuses overlay regions and layouts that put a box or the face there, the storyboard page shades
   those edges, and the quality check fails headline words (`text-safe-zone`) or the face (`face-top-bar`) under them.
+- **Lots of visuals by default.** Whenever the user asks to make or edit a video, most beats show a picture that
+  explains the line, not the line set in type. Only when the user's own request asks for a minimal or text-led video,
+  set `"visuals": "minimal"` in the storyboard.
 - **Start from the library.** The themes already hold hundreds of visuals. For each beat, shortlist
   the existing pieces that could show it (the catalogs say what each does) before thinking about
   building anything. Build a new piece only when nothing fits.
@@ -357,8 +382,9 @@ the storyboard uses. Themes keep their pieces; the style changes what they wear 
   Then look at `sheet.jpg` and `frames/` yourself and fill in `fonts` and `captions` (`npm run style -- fonts` lists the
   families bundled here). In `colors`, `accent` is the colour that pops, `ink` the dark surface, `paper` the light one.
   Take only general traits (colours, type feel, pace), never a reference's layouts, graphics or assets.
-- **The user's profile** is `style/profile.json` (`npm run style -- use <name>`). New footage projects get `"style": "profile"`;
-  `npm run style -- apply <project>` adds it to an existing one (and to its build-storyboard.py, if it has one).
+- **The user's profile** is `style/profile.json` (`npm run style -- use <name>`). A project wears it only when asked: `npm run footage … -- --style profile`
+  for a new one, `npm run style -- apply <project>` for an existing one (and its build-storyboard.py, if it has one). A style that sets colours
+  belongs to one theme (its `"theme"`); `npm run check` refuses it on any other, so two palettes never mix.
 - **Learn from the user's marks.** When a review mark shows a taste rather than a one-off fix ("too many graphics", "captions
   too big", "hate the blue"), change the profile (`npm run style -- set captions.size 5`) or record it
   (`npm run style -- learn "fewer graphics, two per section at most" --project <name>`). Read the profile's `prefs`,
@@ -383,13 +409,13 @@ Everything below is true of the code today; follow the pointers only when you ne
 | --- | --- |
 | `projects/<name>/storyboard.json` | the video. Shot videos: `shots[]` (`id`, `narration`, `candidates[]` each with a full-frame `background` piece, `pick`, optional `duration`, `emphasis`, `tone`), `sections[]`, `theme`, `captions`, `voice`. Footage videos: `footage` + `overlays[]`. Formats in `README.md`. |
 | `projects/<name>/build-storyboard.mjs` (or `.py`) | when present, the storyboard is generated: edit this, never the JSON |
-| `projects/<name>/voice/` | narration clips + `voice.json` (per-shot word timings) |
+| `projects/<name>/voice/` | narration clips + `voice.json` (per-shot word timings); from the user's recording, one track `voice.wav` instead, and `src/` holds the recordings |
 | `projects/<name>/review.json` | the user's notes: `stage: "storyboard"` (before the video) or `"video"` (on the finished cut). `npm run review <name>` reads them |
 | `projects/<name>/approval.json` | the user's approval, a fingerprint of `storyboard.json` (`pipeline/approve.mjs`) |
 | `projects/<name>/out/` | everything generated: `review/*.jpg` stills, `sketch/`, `cut.mp4`, `qa.png`, `make.log` (not committed) |
 | `library/themes/<theme>/` | a style: `theme.json`, `kit.js` (drawing helpers), and one folder per category (`scenes/`, `overlays/`, `captions/`, `transitions/`, …) each with `catalog.json` + `pieces/*.js` |
 | `library/_shared/` | loader, captions engine (`captions.js`), safe zone (`placement.js`), `stage.html` (one piece on its own) |
-| `pipeline/` | the commands (`check`, `voice`, `stills`, `sketch`, `approve`, `make`, `qa`, `review`) and the browser pages: `storyboard/` (the user's sign-off), `draft/` (live player, also what frames are drawn from), `review/` (finished video) |
+| `pipeline/` | the commands (`check`, `voice`, `stills`, `sketch`, `approve`, `make`, `lean-make`, `qa`, `review`) and the browser pages: `storyboard/` (the user's sign-off), `draft/` (live player, also what frames are drawn from), `review/` (finished video) |
 | `settings/` | `defaults.json` (shared defaults) and the user's own `user.json` (git-ignored): name, handle, loudness, mix. See "The user's settings" |
 | `dashboard/serve.mjs` | the local server (`npm run dashboard`; port 4600, or the next free one: `npm run link` prints the address) and its JSON API, listed at the top of the file |
 
@@ -404,7 +430,8 @@ of the shot): no timers, no randomness. Add it to the category's `catalog.json`.
   with `--headless --screenshot=<png> --window-size=1080,1920 --virtual-time-budget=4000 <url>`.
 
 **Timing** (`pipeline/timeline.js`): a shot lasts `duration` if set, else 0.1 s lead + its narration + 0.3 s tail; its
-narration starts 0.1 s in. Time beats inside a scene to the spoken word that triggers them, using the word starts in
+narration starts 0.1 s in (narrated from the user's own recording, it lasts as long as its words: the recording sets the
+pace). Time beats inside a scene to the spoken word that triggers them, using the word starts in
 `voice/voice.json` (a small generator script with a helper that looks a word's start time up is the usual way). Per shot, `"emphasis": {"word": 1|2|3}`
 styles caption words and `"tone": "light"` darkens captions on light backgrounds.
 
@@ -412,10 +439,17 @@ styles caption words and `"tone": "light"` darkens captions on light backgrounds
 must stay inside x 35–1045 (945 on the right below y 1160) and y 220–1660 (captions may sit lower than graphics, whose bottom is 1470; the user's preferred caption line is `captions.bottom` in settings, about y 1650 by default, with captions on all the way through). Captions sync: the word being spoken must be
 in the caption on screen, so a phrase must not span a shot cut, and the last word of a shot must end before the cut.
 
-**Voice** (`pipeline/voice.mjs`): free local Kokoro by default. `"provider": "elevenlabs"` needs `ELEVENLABS_API_KEY` in
-`.env.local` and makes one call per shot with exact word timings; `"speed"` is applied afterwards with ffmpeg
-(ElevenLabs' own speed setting stops at 1.2). `"provider": "recorded"` uses clips already in `voice/` (one long take
-cut per shot at the pauses between lines), for when there is no key. Paid voices cost money: ask first.
+**Voice** (`pipeline/voice.mjs`): the narration goes in `voice/`, timed word by word in `voice/voice.json`. The
+storyboard's `"voice": {"provider": …}` decides; without it a project keeps its recording, else `voice.provider` in settings.
+- `kokoro`: the free local voice.
+- `elevenlabs`: needs `ELEVENLABS_API_KEY` in `.env.local` and makes one call per shot with exact word timings; `"speed"`
+  is applied afterwards with ffmpeg (ElevenLabs' own speed setting stops at 1.2). Paid voices cost money: ask first.
+- `recorded`: the user's own recording of the script. `npm run voice <name> -- --from <audio or video file>` finds each
+  line in it and makes the video's one voice track (`voice/voice.wav`): the recording with only discarded takes, ums
+  and long pauses taken out, sentences left as read. Each shot is a place on that track, so the picture follows the
+  recording: a `duration` can hold a shot only where the reading pauses. Captions keep the script's spelling. It
+  prints what to do about a line it cannot find: do that, never work around it. A later recording replaces only the
+  lines it contains. Until every line is on the track "Make my video" stays off. Re-time each scene's beats once it is cut.
 
 **Pace, camera and sound on shot videos:** a shot can carry
 `"camera": {"push": 0.012, "kicks": [{"at": 1.2, "amp": 0.9}]}` (slow push-in plus a zoom bump and decaying shake at
@@ -424,11 +458,11 @@ each kick, on the picture only, `pipeline/draft/player.js`) and `"sounds": [{"na
 landing on every stressed word (0.4-0.8 s apart), a fast whoosh 0.12 s before each cut, sounds 14-22 dB under the voice
 and never two within 0.25 s. The storyboard page plays the sounds; `make` mixes them (`pipeline/sounds.py`).
 A generator script can derive kicks and hits from each shot's `emphasis` automatically.
-The minimal theme has modes `dark`, `light`, `claude` (warm ivory), `clay` (saturated clay-orange field, white cards), `sky` (saturated periwinkle field), `charcoal` (Claude-app near-black field, ivory cards, clay accent) and `uv` (blacklight). Text drawn straight on the field uses `M.fieldInk` / `M.fieldDim`, text on cards uses `M.ink` / `M.dim`. Dark modes (charcoal, dark, uv) add an ambient layer (drifting dot grid, rising sparks, slow light blobs) driven by the playhead through `el.__ambient(t)`, which the player calls after each piece's seek; pass `ambient: false` to a scene to turn it off.
+The minimal theme has modes `dark`, `light`, `claude` (warm ivory), `clay` (saturated clay-orange field, white cards), `sky` (saturated periwinkle field), `charcoal` (Claude-app near-black field, ivory cards, clay accent) and `uv` (blacklight). Text drawn straight on the field uses `M.fieldInk` / `M.fieldDim`, text on cards uses `M.ink` / `M.dim`. Dark modes (charcoal, dark, uv) add an ambient layer (drifting dot grid, rising sparks, slow light blobs) driven by the playhead through `el.__ambient(t)`, which the player calls after each piece's seek; pass `ambient: false` to a scene to turn it off. Any scene also takes `field`: a CSS background (a colour or gradients) for that one scene, in place of the mode's own.
 
 **Music and effects:** every sound in `library/_shared/sfx` is synthesized in code (`npm run sfx` rebuilds them), so they can be shared freely. No music beds ship: `library/_shared/music/catalog.json` is empty until the user adds their own mp3 and an entry (its `beatAt` is where the beat kicks in). A shot storyboard sets one bed with `"music": {"name", "start"}`; never name a bed that is not in the catalog.
 
-**Presenter:** `"presenter": {"name": "mushroom", "x", "height", "bottom", "room"}` puts a narrating Lottie character at the bottom of every shot (library/_shared/presenters: generate.mjs writes <name>/body.json + mouth.json; presenter.js plays them). Its mouth is driven from the narration clips' loudness, gated by the transcript's word times, 40 ms early, with a wide and a round mouth shape; the shot graphics are scaled by `room` so they sit above it.
+**Presenter:** `"presenter": {"name": "mushroom", "x", "height", "bottom", "room"}` puts a narrating Lottie character at the bottom of every shot (library/_shared/presenters: generate.mjs writes <name>/body.json + mouth.json; presenter.js plays them). Its mouth is driven from the narration clips' loudness, gated by the transcript's word times, 40 ms early, with a wide and a round mouth shape; the shot graphics are scaled by `room` so they sit above it. A graphic that should fill the whole frame anyway (a wall or storm of graphics behind the presenter) says `"room": false` on its slot: `{"overlay": {"piece": "overlays/graphic-wall", "room": false}}`.
 
 **Sound effects follow the picture (automatic).** Every event brings its own sound (`soundCues` in `pipeline/timeline.js`,
 the picture decides the sound): a whoosh into each cut and transition, a swish on each layout move, and a sound

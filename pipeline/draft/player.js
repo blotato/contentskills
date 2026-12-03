@@ -11,7 +11,7 @@ import {themePath} from '/library/_shared/themes.js';
 import {mountCaptions} from '/library/_shared/captions.js';
 import {measureCaption, measureTexts} from '/library/_shared/inspect.js';
 import {placeCaption, SAFE} from '/library/_shared/placement.js';
-import {buildTimeline, pickOf, describe, STATUSES, DEFAULT_THEME} from '/pipeline/timeline.js';
+import {buildTimeline, pickOf, describe, STATUSES, DEFAULT_THEME, voiceRuns} from '/pipeline/timeline.js';
 
 const params = new URLSearchParams(location.search), project = params.get('project'), renderMode = params.has('render'), embed = renderMode && params.has('embed');
 const $ = id => document.getElementById(id);
@@ -37,7 +37,7 @@ if (!project) {
   let cut = params.get('cut') === 'usable' ? 'usable' : 'all';
   const viewing = {};                 // shot id -> candidate being looked at (when it is not the pick)
   const mounted = new Map();          // "shot:candidate" -> mounted view, reused between rebuilds
-  let timeline, shotViews = [], captions, time = 0, playing = false;
+  let timeline, shotViews = [], tracks = [], captions, time = 0, playing = false;
 
   const themeName = storyboard.theme ?? DEFAULT_THEME, theme = await loadTheme(themeName);
   const {styles: captionStyles} = await import(`/library/${themePath(themeName)}/captions/styles.js`);
@@ -66,17 +66,22 @@ if (!project) {
       // field colour) still fills the frame, and captions are not touched
       // storyboard.room = {scale, origin} does the same to keep the graphics clear of a caption band (no presenter needed)
       const room = storyboard.presenter ? {scale: storyboard.presenter.room ?? .8, origin: '50% 13%'} : storyboard.room;
-      if (room) for (const child of host.children) Object.assign(child.style, {transform: `scale(${room.scale ?? .8})`, transformOrigin: room.origin ?? '50% 13%'});
+      // a slot with "room": false fills the whole frame anyway (a full-bleed wall or storm of graphics)
+      if (room && spec.room !== false) for (const child of host.children) Object.assign(child.style, {transform: `scale(${room.scale ?? .8})`, transformOrigin: room.origin ?? '50% 13%'});
       if (piece.background && className === 'visual') host.style.background = piece.background;
       // a theme's ambient layer (kit sets el.__ambient) keeps moving on the shot's own clock, past the piece's duration
       const amb = () => host.__ambient ?? host.querySelector('*')?.__ambient;
       return local => { piece.seek(piece.loops ? local % piece.duration : Math.min(local, piece.duration)); amb()?.(local); };
     };
     const background = await slot('bg', shot.background);
+    // a full-frame transparent graphic over the background (a theme's overlay/panel piece at its real size)
+    // "overlay" may be a list: each one is its own full-frame layer, drawn in order (a headline band plus a meter below it)
+    const overlays = []; for (const spec of [shot.overlay].flat()) overlays.push(await slot('over', spec));
+    const overlay = local => { for (const draw of overlays) draw(local); };
     if (shot.title) root.append(el('div', {className: 'heading'}, shot.title));
     const visual = await slot('visual', shot.visual);
     const flag = el('div', {className: 'flag'}); root.append(flag);
-    const sound = shot.audio && !renderMode ? new Audio(`/projects/${project}/voice/${shot.audio.file}`) : null;
+    const sound = shot.audio && shot.audio.offset == null && !renderMode ? new Audio(`/projects/${project}/voice/${shot.audio.file}`) : null;
     // Camera on the picture (never the captions): a slow push-in, and a kick (zoom bump + decaying shake) at each
     // "kicks" time. Pure in t, like the pieces. shot.camera = {push: scale per second, kicks: [{at, amp}]}.
     const bgHost = root.querySelector('.bg'), cam = shot.camera;
@@ -90,7 +95,7 @@ if (!project) {
       }
       bgHost.style.transform = `translate(${x.toFixed(3)}%, ${y.toFixed(3)}%) scale(${scale.toFixed(4)})`;
     };
-    return {root, flag, sound, draw: local => { camera(local); background(local); visual(local); }, dispose: () => { sound?.pause(); for (const piece of pieces) piece.dispose?.(); root.remove(); }};
+    return {root, flag, sound, draw: local => { camera(local); background(local); overlay(local); visual(local); }, dispose: () => { sound?.pause(); for (const piece of pieces) piece.dispose?.(); root.remove(); }};
   }
 
   async function build() {
@@ -112,6 +117,10 @@ if (!project) {
       view.flag.className = `flag ${shot.status}`; view.flag.hidden = shot.picked;
       shotViews.push(view);
     }
+
+    // A recorded voice should only break into more than one stretch if the video stops the voice.
+    for (const t of tracks) t.el.pause();
+    tracks = renderMode ? [] : voiceRuns(timeline.shots).filter(r => r.offset != null).map(r => ({...r, el: new Audio(`/projects/${project}/voice/${r.file}`)}));
     layer.replaceChildren();
     captions = captionStyle ? mountCaptions(layer, captionStyle, timeline.words) : {seek() {}};
     presenter?.dispose(); presenter = null;
@@ -153,6 +162,11 @@ if (!project) {
       const at = time - view.shot.audio.at, due = playing && view === active && at >= 0 && at < view.shot.audio.duration;
       if (!due) { if (!view.sound.paused) view.sound.pause(); continue; }
       if (view.sound.paused || Math.abs(view.sound.currentTime - at) > .25) { view.sound.currentTime = at; view.sound.play().catch(() => {}); }
+    }
+    for (const t of tracks) {
+      const at = time - t.at, due = playing && at >= 0 && at < t.duration;
+      if (!due) { if (!t.el.paused) t.el.pause(); continue; }
+      if (t.el.paused || Math.abs(t.el.currentTime - t.offset - at) > .25) { t.el.currentTime = t.offset + at; t.el.play().catch(() => {}); }
     }
     if (!renderMode) updatePanel(active);
   }

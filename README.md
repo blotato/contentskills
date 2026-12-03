@@ -29,17 +29,52 @@ To install it, just tell your AI agent:
 setup https://github.com/blotato/contentskills
 ```
 
+**Lite install** (about 1 GB instead of about 2.5 GB), for faceless videos from a topic or script in the built-in voice. It leaves out the
+gallery and example videos and the tools for editing your own clips or using your own voice recording; a normal setup adds them later:
+
+```text
+setup lite https://github.com/blotato/contentskills
+```
+
 As a Claude Code plugin: `/plugin marketplace add blotato/contentskills`, then
 `/plugin install contentskills --marketplace blotato/contentskills`
 
+**Requirements**
+
+| Tool | Version | Used for |
+| --- | --- | --- |
+| [Node.js](https://nodejs.org) | 22 or newer | The pipeline, the dashboard and every `npm run` command |
+| [FFmpeg](https://ffmpeg.org) | any recent | Cutting, combining and checking videos |
+| [uv](https://docs.astral.sh/uv/) | any recent | The Python environments for the local voice and transcription |
+
+Setup checks for all three and offers to install what is missing. To install them yourself, see
+[Windows, macOS and Linux](docs/GUIDE.md#windows-macos-and-linux) in the guide.
+
+`npm run setup` then downloads about 1.5 GB into `.tools/`: the voice and transcription models, a headless browser and
+the example and gallery videos. It is safe to run again; finished steps are skipped.
+
+> [!NOTE]
+> Until setup has run, the videos in `gallery/` and `examples/` are small Git LFS placeholder files and will not play.
+> You do not need git-lfs installed: `npm run setup` downloads the real files.
+
+Without an AI agent, run these in the folder instead:
+
+```text
+npm run setup
+npm run link
+```
+
+`npm run link` starts the dashboard and prints its address.
+
 ## How to use it
 
-Open Claude Code in the `~/contentskills` folder and ask. Drag a video into the chat when a prompt needs one.
+Open Claude Code in the folder you installed ContentSkills into (`~/contentskills` by default) and ask. Drag a video into the chat when a prompt needs one.
 
 | To | Say |
 | --- | --- |
 | Write a script | `write a 30-second script about Claude Code` |
 | Make a video | `make a faceless video on this topic: Claude Code` |
+| Narrate it yourself | `add my voiceover to this video: ~/Downloads/voiceover.m4a` |
 | Edit a video | `edit this video` |
 | Edit a video in a style you like | `edit this video based on this style: <paste Instagram reel URL>` |
 | Add an effect | `add the spatial windows effect behind me` |
@@ -78,10 +113,12 @@ More prompts, effects, themes and settings: [docs/GUIDE.md](docs/GUIDE.md). For 
 
 | Preview | Theme | Look |
 | --- | --- | --- |
-| <img src="docs/readme/themes/modern.jpg" width="110" alt="modern"> | `modern` (default) | Fast editorial opener: charcoal canvas, full-bleed vertical pictures, bold type, colour from the footage. |
+| <img src="docs/readme/themes/modern.jpg" width="110" alt="modern"> | `modern` | Fast editorial opener: charcoal canvas, full-bleed vertical pictures, bold type, colour from the footage. |
+| <img src="docs/readme/themes/tech.jpg" width="110" alt="tech"> | `tech` | Rounded, glowing editorial style: frosted dark glass cards with large radii, a soft accent glow that fades in, big tabular numerals with a small dim unit, tracked mono labels, and springy eased motion that settles. Colours and fonts live in this file. |
+| <img src="docs/readme/themes/collage.jpg" width="110" alt="collage"> | `collage` | Hand-made magazine collage: ransom-note letters on torn paper tiles, tape, hand-drawn arrows and circles, cream, kraft and ink with tomato, sun, sky and pink. Snappy overshoot on a stepped 12 fps clock. 44 text pieces, 20 overlays, 12 charts, 4 paper 3D scenes, 12 lottie marks, 10 transitions and 15 picture effects (incl. text behind the head). |
 | <img src="docs/readme/themes/minimal.jpg" width="110" alt="minimal"> | `minimal` | Quiet product-launch explainer: one object centred on a near-black canvas, one line of text. |
 | <img src="docs/readme/themes/gta6.jpg" width="110" alt="gta6"> | `gta6` | Comic-panel coastal sunset: angled panels, pink-to-orange skies, inked outlines. |
-| <img src="docs/readme/themes/editorial.jpg" width="110" alt="editorial"> | `editorial` | Magazine page: daylight paper, aubergine ink, a condensed serif with an italic accent word, hairline rules. |
+| <img src="docs/readme/themes/editorial.jpg" width="110" alt="editorial"> | `editorial` (default) | Merlot and cream talking-head reel look: loud grotesk stacks, one huge serif word behind the head, an italic payoff with a single gold word, tight merlot caption boxes. |
 | <img src="docs/readme/themes/glass.jpg" width="110" alt="glass"> | `glass` | Frosted glass for fast, professional edits: milky or smoked glass cards with big rounded corners. |
 | <img src="docs/readme/themes/fashion.jpg" width="110" alt="fashion"> | `fashion` | Fashion film: the footage carries everything, one short white word at a time. |
 | <img src="docs/readme/themes/futuristic.jpg" width="110" alt="futuristic"> | `futuristic` | Sci-fi interface: thin glowing line-work, notched frames, corner brackets, mono readouts in cyan. |

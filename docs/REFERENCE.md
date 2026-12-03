@@ -27,7 +27,9 @@ Write more candidates than you need; the rough draft is where the usable ones ge
 
 Per shot: `id`, `narration`, optional `title` (headline) and `duration` (seconds; otherwise the
 length of the narration). Per candidate: `visual` (with optional `props`, your data), optional
-`background` (a full-frame piece behind everything), optional `effect`, e.g.
+`background` (a full-frame piece behind everything), optional `overlay` (a see-through full-frame
+graphic drawn over the background and under the visual, usually one of the theme's `overlays/`
+pieces; a list draws several, in order, e.g. a headline band plus a meter below it), optional `effect`, e.g.
 `{"name": "whip", "amount": 0.7, "where": "in", "seconds": 0.4}` — `where` is `in` (fades away
 after the cut), `out` (builds toward it), `pulse` (swells mid-shot) or `all` — and `status`,
 which the rough draft fills in.
@@ -37,6 +39,11 @@ which the rough draft fills in.
 - `npm run voice <name>` narrates each shot with the free local Kokoro voice into `voice/`, with
   word timings. Until then, timing is estimated from the word count. Only shots whose line
   changed are re-narrated. It cannot spend credits: paid voices are not wired in.
+- `npm run voice <name> -- --from <recording>` narrates the video with your recording. Read the script aloud in one
+  recording (stumbles and retakes are fine): the recording is transcribed with the free local Whisper model, each line is
+  found in it, and it becomes the video's voice track with only discarded takes, ums and long pauses taken out. The
+  shots and captions follow your words. A line it cannot find is listed with what it heard, and you can record just
+  that line again.
 
 **2. Rough draft** — open `/pipeline/draft/?project=<name>`. The storyboard plays live in the
 browser with captions and narration; nothing is rendered, so edits show on reload. Click a
@@ -51,12 +58,25 @@ and lays the narration underneath. It stops if a shot has no usable piece yet; `
 such shots out, `--all` uses their first candidate. Half size by default; `--scale 1` for full
 1080×1920.
 
+**Fast path for simple footage videos** — `npm run lean-make <name>` renders a footage project whose
+storyboard uses no zooms, layouts, storyboard effects, shader transitions, footage look or
+`"behind": "person"` graphics in one headless-Chrome session, streaming the drawn frames straight
+into an ffmpeg overlay over the footage: no per-frame cache keys, no PNG frame cache, no Python
+composite pass and no quality-check gate. It writes `projects/<name>/out/lean/cut.mp4` (the stock
+`out/cut.mp4` is never touched), mixes the sound with the stock `pipeline/sounds.py`, and refuses —
+with a message pointing back to `npm run make` — any storyboard it cannot reproduce faithfully.
+`--frames-dir <dir>` draws the graphics frames only, for compositing or diffing with the stock path.
+
 `npm run make <name>` runs check, voice, combine and the quality check in one go. It makes `out/cut.mp4` only from a
 storyboard the user approved on the storyboard page (below), or with `npm run approve <name>` after they say so in chat (pipeline/approve.mjs
 keeps a fingerprint of the approved storyboard in `projects/<name>/approval.json`; any later change needs a new approval;
 `--status` and `--revoke` too). Section previews need no approval; a re-make draws only the frames that changed, and
 `-- --section <id>` makes one section for a quick look (see Sections, fast re-makes and section previews). Without the browser, `npm run stills <name>`
 writes one image per shot showing every candidate, then runs the preview quality check, and `npm run mark` records the decisions.
+
+A completed quality check with failing findings normally makes the run exit with code 1. Pass
+`--qa-warn` after the npm `--` separator to exit successfully in that case. The check still prints its fixes
+and records `FAIL` in `out/make-status.json`. A quality check that cannot start or complete still fails the run.
 
 **The storyboard page: notes and approval before the video.** `http://localhost:4600/pipeline/storyboard/?project=<name>`
 (`npm run dashboard` starts the server; the dashboard links "Storyboards"). The step between "make a video" and the
@@ -92,6 +112,7 @@ small mushroom presenter talking along at the bottom. Watch it: `/pipeline/revie
    transcribes it locally, lines the script up with it and cuts one clip per shot in the middle of each pause
    (`"voice": {"provider": "recorded"}`). The free route is `npm run voice`: it narrates every shot locally with Kokoro
    and gives real word timings too.
+   `npm run voice <name> -- --from <recording>` narrates a video with your own recording.
 4. **Storyboard from a script.** `build-storyboard.mjs` writes `storyboard.json`. Each shot has its narration, the piece
    that draws it, and beats timed to the word that triggers them (`w('hook', 'free')` looks the word's start up in
    `voice/voice.json`): a stamp, a tile, a tick. `"lead": 0` makes each cut land on the first word; `"emphasis"` marks
@@ -257,7 +278,8 @@ Everything else stays in the storyboard's theme. Use it sparingly and on purpose
 
 **Captions that change along the way.** `"captionTrack": [{"start": 7.8, "end": 11.6, "style": "kinetic-ink"}]` switches
 the caption style for a while (dark captions while the backdrop is light, say); an entry may also carry `"theme"`,
-`"dy"` (move the captions by this many pixels, eased) or `"hide": true`. `"emphasis": {"9": 2, "14": 1}` marks words by
+`"dy"` (move the captions by this many pixels, eased), `"tone"` (the words spoken in it take that tone, e.g. `"light"` for dark
+ink over a light backdrop; only styles that know tones act on it, today the minimal theme's) or `"hide": true`. `"emphasis": {"9": 2, "14": 1}` marks words by
 their number in `words.json` (a list of numbers works too): styles that know about emphasis draw them larger, and level 2
 puts the word on screen alone. `"captionBreaks": [27]` starts a new caption phrase at that word.
 
