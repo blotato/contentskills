@@ -132,7 +132,7 @@ const animations = {
     layer('square', [group([rect([90, 90]), fill(P.white)])], {s: [0, 1, 2, 3].flatMap(k => [[k * B, S(118)], [k * B + 4, S(100), 'hold']]).concat([[24, S(118)]])}),
     layer('echo', [group([rect([90, 90]), stroke(P.white, 4, 30)])], {s: [0, 1, 2, 3].flatMap(k => [[k * B, S(100), 'lin'], [k * B + 5.9, S(190), 'hold']]).concat([[24, S(100)]]), o: [0, 1, 2, 3].flatMap(k => [[k * B, 100, 'lin'], [k * B + 5.9, 0, 'hold']]).concat([[24, 100]])}),
   ], true),
-  // ---- scenes big enough to be the main visual (catalog "main": true)
+  // ---- scenes big enough to be the main visual
   'phone-notifications': doc('Phone filling with notifications', 90, () => {
     const card = (i) => { const y = 112 + i * 56, f = 10 + i * B * 1.6;
       return layer('note ' + i, [

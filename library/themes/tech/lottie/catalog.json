@@ -100,24 +100,21 @@
    "name": "Phone Filling With Notifications",
    "group": "Scenes",
    "piece": "lottie/phone-notifications",
-   "description": "A phone springs in and notification cards stack up inside it, then a badge pops on its corner. Big enough to be the main visual.",
-   "main": true
+   "description": "A phone springs in and notification cards stack up inside it, then a badge pops on its corner. Big enough to be the main visual."
   },
   {
    "id": "growth-stack",
    "name": "Blocks Stack Into A Chart",
    "group": "Scenes",
    "piece": "lottie/growth-stack",
-   "description": "Blocks drop and stack into four rising columns, then a glowing line climbs over them. Big enough to be the main visual.",
-   "main": true
+   "description": "Blocks drop and stack into four rising columns, then a glowing line climbs over them. Big enough to be the main visual."
   },
   {
    "id": "calendar-fill",
    "name": "Calendar Filling Up",
    "group": "Scenes",
    "piece": "lottie/calendar-fill",
-   "description": "A calendar card springs in and its days fill one by one, ending on a tick. Big enough to be the main visual.",
-   "main": true
+   "description": "A calendar card springs in and its days fill one by one, ending on a tick. Big enough to be the main visual."
   }
  ]
 }

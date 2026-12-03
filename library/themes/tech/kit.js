@@ -228,10 +228,10 @@ export function unit(st, parent, {x = 0, y = 0, w = 400, h = 200, r = RADIUS.car
 }
 
 /** An image holder: draws `image` (a url) cropped to a rounded rect inside `parent` (put it inside a unit so it moves with its card), with a
- *  hairline edge and a soft dark wash so type on top stays readable. Without an image it shows sample still number `sample`; with neither it draws nothing and returns null. */
+ *  hairline edge and a soft dark wash so type on top stays readable. Without an image it shows sample still number `sample` (the piece awaits sampleShots() in its mount first); with neither it draws nothing and returns null. */
 export function photo(st, parent, {x = 0, y = 0, w = 400, h = 300, r = RADIUS.panel, image = null, wash = .28, sample = null} = {}) {
   if (!image && sample === null) return null;
-  image = image || SHOTS[Math.abs(Math.round(sample)) % SHOTS.length].src;
+  image = image || PRESENTER[Math.abs(Math.round(sample)) % PRESENTER.length];
   const g = (parent.root ?? parent).append('g'), cid = st.uid('ph');
   st.defs.append('clipPath').attr('id', cid).append('rect').attr('x', x).attr('y', y).attr('width', w).attr('height', h).attr('rx', r);
   g.append('image').attr('href', image).attr('x', x).attr('y', y).attr('width', w).attr('height', h).attr('preserveAspectRatio', 'xMidYMid slice').attr('clip-path', `url(#${cid})`);
@@ -463,7 +463,7 @@ export function corners(st, parent, labels = [], {size = null, inset = 64, color
 }
 
 // ---------------------------------------------------------------- title cards: layout board and presenter
-/** The sample presenter: two stills of the clip the dashboard already plays (library/_shared/sample/clip.mp4). */
+/** The sample presenter: six stills of the clip the dashboard already plays (library/_shared/sample/clip.mp4). */
 export const PRESENTER = [
   '/library/_shared/sample/presenter-1.jpg',
   '/library/_shared/sample/presenter-2.jpg',
@@ -471,8 +471,11 @@ export const PRESENTER = [
   '/library/_shared/sample/presenter-4.jpg',
   '/library/_shared/sample/presenter-5.jpg',
   '/library/_shared/sample/presenter-6.jpg'];
-/** The sample stills, loaded before any piece mounts so a picture frame is never blank on the first frame. */
-export const SHOTS = await Promise.all(PRESENTER.map(async src => { const i = new Image(); i.src = src; await i.decode().catch(() => {}); return i; }));
+/** The sample stills, decoded once, on first use. A piece that shows one through photo() or a 3D picture() awaits
+ *  sampleShots() in its mount, so its picture is never blank on the first frame; a piece without a picture never waits. */
+export let SHOTS = [];
+let shotsReady = null;
+export const sampleShots = () => shotsReady ??= Promise.all(PRESENTER.map(async src => { const i = new Image(); i.src = src; await i.decode().catch(() => {}); return i; })).then(list => { SHOTS = list; });
 
 /** A group laid out in 1080x1920 frame pixels (inside SAFE, centred on y 845); on a shorter stage it scales to fit. */
 export function board(st) {
@@ -481,7 +484,7 @@ export function board(st) {
   return gg;
 }
 
-/** A rounded picture of a person: `image` when given, else the sample presenter (`sample` 0 or 1) with the face placed
+/** A rounded picture of a person: `image` when given, else the sample presenter (`sample`: which still) with the face placed
  *  `focus` of the way down the still and enlarged `close` times. Put it inside a unit so it moves with its card.
  *  zoom(z): slow push on the face. Await it: the picture is cut to the frame and loaded before the first frame. */
 export async function portrait(st, parent, {x, y, w, h, r = RADIUS.panel, image = null, sample = 0, focus = .5, close = 1, shade = 0}) {

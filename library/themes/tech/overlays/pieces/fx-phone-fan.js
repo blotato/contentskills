@@ -1,11 +1,12 @@
-import {C, stage, glass, word, mono, fit, capH, up, span, snap, glide, spring, photo} from '../../kit.js';
+import {C, stage, glass, word, mono, fit, capH, up, span, snap, glide, spring, photo, sampleShots} from '../../kit.js';
 
 // Phones fanned like a hand of cards below the speaker's chin, each a rounded glass handset that rises and swings out with a spring, under a
 // two-line headline. Props: line1, line2, count (3-7), images (optional urls), views.
 export const meta = {duration: 4, live: true};
 export const defaults = {line1: 'One idea.', line2: 'Many short videos.', count: 5, images: [], views: ['10K', '20K', '30K', '40K', '50K', '60K', '70K']};
 
-export function mount(el, props = defaults) {
+export async function mount(el, props = defaults) {
+  await sampleShots();      // the stills its pictures fall back to
   const st = stage(el, {mode: 'overlay'}), {W} = st, p = {...defaults, ...props}, n = Math.max(3, Math.min(7, p.count)), pw = 190, ph = 290, R = 430, px = W / 2, py = 1730;
   const l1 = up(p.line1), l2 = up(p.line2), size = fit([l1, l2], 880, 66, {track: .02}), cap = capH(size);
   const a = word(st.root, l1, W / 2, 262 + cap, size, {track: .02, lift: st, glow: false, seed: 2});
