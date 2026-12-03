@@ -4,10 +4,11 @@
 import {mountCaptions} from '/library/_shared/captions.js';
 import {loadTheme, loadThemeFonts} from '/library/_shared/loader.js';
 import {themePath, COMMON} from '/library/_shared/themes.js';
+import {DEFAULT_THEME} from '/pipeline/timeline.js';
 
 const themeNames = await (await fetch('/library/themes/index.json')).json();
 const requested = new URLSearchParams(location.search).get('theme');
-const THEME = themeNames.includes(requested) ? requested : themeNames[0];
+const THEME = themeNames.includes(requested) ? requested : themeNames.includes(DEFAULT_THEME) ? DEFAULT_THEME : themeNames[0];
 const BASE = `/library/${themePath(THEME)}`;
 const theme = await loadTheme(THEME), ORDER = theme.categories;
 const {styles: captionStyles} = await import(`${BASE}/captions/styles.js`);

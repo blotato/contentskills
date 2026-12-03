@@ -558,6 +558,38 @@
    "piece": "overlays/target-dart",
    "description": "A dart flies in on an arc and sticks in the bullseye with a ripple. Props: label, x, y, r, at.",
    "over": true
+  },
+  {
+   "id": "emoji-dance",
+   "name": "Emoji dance",
+   "group": "Media",
+   "piece": "overlays/emoji-dance",
+   "description": "A row of emoji dancing just above the speaker's head: they pop in one after another, hop and sway on a beat and follow the head (never on the face, never under the app's top bar). For a playful beat: mushrooms, notes, stars. Props: emoji (one, or a list to alternate), count, size, gap, clear (headroom above the face), hop, sway, beat (hops a second), stagger.",
+   "over": true
+  },
+  {
+   "id": "money-burn",
+   "name": "Money burn",
+   "group": "Objects",
+   "piece": "overlays/money-burn",
+   "description": "Wasting money: a stack of dollar bills bursts with a hot flash, the bills tumble outward and burn away along ragged edges (charred rim, rising flames, embers). Transparent, over any scene. Props: count, x, y, burstAt, speed, burnAt, burnFor, billW, flash, embers, symbol.",
+   "over": true
+  },
+  {
+   "id": "graphic-wall",
+   "name": "Graphic wall",
+   "group": "Media",
+   "piece": "overlays/graphic-wall",
+   "description": "A wall of phone-shaped stills (real graphics) popping in and drifting up like a feed, a white plate counting up in the middle and pills landing on spoken words. For \"hundreds of templates\". Props: images, cols, tileW, step, scroll, dim, value, suffix, label, countAt, countFor, plateY, named [{text, at}].",
+   "over": true
+  },
+  {
+   "id": "graphic-fly",
+   "name": "Graphics flying at you",
+   "group": "Media",
+   "piece": "overlays/graphic-fly",
+   "description": "A storm of phone-shaped stills shooting out of a vanishing point and flying past the viewer, faster and faster. For \"so much content\". Props: images, count, at, for, life, x, y, cardW, accel.",
+   "over": true
   }
  ]
 }

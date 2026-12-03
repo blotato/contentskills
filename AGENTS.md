@@ -173,7 +173,7 @@ Also stop for things that cost money or publish something (paid voices, posting)
 **From a topic or script**
 
 1. Write `projects/<name>/storyboard.json`: one shot per spoken line, 2–3 candidate pieces per shot,
-   all from one theme (`"theme": "modern"` unless told otherwise).
+   all from one theme (`"theme": "editorial"` unless told otherwise).
 2. `npm run check <name>` — fix anything it reports.
 3. `npm run voice <name>` — free local narration with real word timings. If narration is given by the user: put
    `"voice": {"provider": "recorded"}` in the storyboard, send them the script as plain lines and stop until they give
