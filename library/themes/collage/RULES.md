@@ -6,4 +6,4 @@ Roles: paper (cream), stone (sand), clay (kraft), card (white cards), ink, crims
 - Letters are ransom-note scraps (one tile per letter, different paper and font), torn edges with white fibre rims, tape strips, hand-drawn circles and arrows. No halftone dots.
 - Everything that appears overshoots (elastic spring) and lands in 0.3 s or less; exits are a fall, not a fade. Jitter and boil on the 12 fps stepped clock.
 - No text on a presenter's face: overlays sit in the band y 232-600 or under the chin (y ~1490); anything bigger is a cutaway.
-- Pieces: text/pieces (collage-*), helpers `_collage.js` and `_fx.js`; picture effects in `effects/theme_effects.py`. Full piece list and the prompt-to-video workflow: `.claude/skills/collage/SKILL.md`.
+- Pieces: text/pieces (collage-*), helpers `_collage.js` and `_fx.js`; picture effects in `effects/theme_effects.py`. Full piece list and the prompt-to-video workflow: `skills/collage/SKILL.md`.

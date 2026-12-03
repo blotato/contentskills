@@ -1,6 +1,6 @@
 import {rig, pose, place, boil, disc, t, C, F, hash, frame, spring, put, px} from './_ov.js';
 
-// SUBSCRIBE STICKER, collage OVERLAY (see-through, top band, default right of her head: centre 830, 410, radius 120): a die-cut tomato sticker with a thick
+// SUBSCRIBE STICKER, collage OVERLAY (see-through, top band, default right of the speaker's head: centre 830, 410, radius 120): a die-cut tomato sticker with a thick
 // white border and a paper bell slaps on with a hard overshoot; the bell then rings (it swings on the stepped clock and settles) and a sun-yellow "1"
 // notification dot pops on its shoulder. Falls at life. Props: word (SUBSCRIBE), x, y, r (120), life, seed.
 export const meta = {duration: 3.4, live: true};

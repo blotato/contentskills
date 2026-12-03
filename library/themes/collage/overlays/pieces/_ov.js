@@ -1,7 +1,7 @@
 // Shared helpers for the collage OVERLAYS (see-through graphics laid over footage). Everything is paper on the table: torn sheets with white
 // fibre rims, washi tape, hand-drawn marker lines. Motion runs on the stepped 12 fps clock: an elastic entrance (<= 0.3 s), a boil of +-1 px,
 // and an exit that is a fall (the scrap is shaken off the table at `life`). Every value is a pure function of t (hash() only for ragged edges).
-// Overlays are drawn over a person: default placement is the band above her head (y 232-600) or under the chin (graphics end by y ~1470).
+// Overlays are drawn over a person: default placement is the band above the speaker's head (y 232-600) or under the chin (graphics end by y ~1470).
 import {stage, C, F, text, measure, wrap, hash, clamp} from '../../kit.js';
 import {paperDefs, sheet, tornPath, tape, scrap} from './_paper.js';
 import {frame, FPS, fall, spring, put, f1, handArrow, handCircle, tapeStrip, seedOf} from '../../text/pieces/_fx.js';

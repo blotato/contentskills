@@ -1,6 +1,6 @@
 import {C, F, stage, unit, label, mono, fx, up, typed, span, glide, snap, easeIn} from '../../kit.js';
 
-// Each instruction prints like a ticket: a glass receipt rises out of a glowing slot under her chin, header first, then every line types
+// Each instruction prints like a ticket: a glass receipt rises out of a glowing slot under the speaker's chin, header first, then every line types
 // itself, then a total in the accent. It leaves by lifting and fading. Props: header, lines (up to 4), total (defaults to "TOTAL · n STEPS").
 export const meta = {duration: 4, live: true};
 export const defaults = {header: 'THE BILL', lines: ['01  FOLLOW MY FACE', '02  ORBIT THE REELS', '03  CUT THE LIGHTS'], total: ''};

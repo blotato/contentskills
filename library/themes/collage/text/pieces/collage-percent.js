@@ -2,7 +2,7 @@ import {stage, clamp} from '../../kit.js';
 import {C, F, paperDefs, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash, tapeStrip} from './_fx.js';
 import {grain} from './_collage.js';
 
-// PERCENT DONUT, collage CUTAWAY (full frame, hides her): a kraft paper disc spins in, a torn tomato wedge made of a second paper piece
+// PERCENT DONUT, collage CUTAWAY (full frame, hides the speaker): a kraft paper disc spins in, a torn tomato wedge made of a second paper piece
 // fills round it up to the percent (overshooting, then settling), a cream paper hole in the middle carries the big ransom-note number.
 // Props: value (0-100), label (ransom words under the disc), life, seed.
 export const meta = {duration: 3.6, live: true};

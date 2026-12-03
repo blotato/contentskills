@@ -1,7 +1,7 @@
-<!doctype html><meta charset=utf-8><title>Elements · merlot editorial</title>
+<!doctype html><meta charset=utf-8><title>Elements · editorial</title>
 <style>
-@font-face{font-family:"Instrument Serif";src:url("/library/themes/merlot-editorial/fonts/files/InstrumentSerif-Regular.ttf")}
-@font-face{font-family:"Instrument Serif";font-style:italic;src:url("/library/themes/merlot-editorial/fonts/files/InstrumentSerif-Italic.ttf")}
+@font-face{font-family:"Instrument Serif";src:url("/library/themes/editorial/fonts/files/InstrumentSerif-Regular.ttf")}
+@font-face{font-family:"Instrument Serif";font-style:italic;src:url("/library/themes/editorial/fonts/files/InstrumentSerif-Italic.ttf")}
 :root{--cream:#EFEBDF;--gold:#C1A85C;--rose:#D98A97;--deep:#2E0F17;--wine:#5E2130;--ink:#4A1A26;--line:#B08A90}
 *{box-sizing:border-box}
 body{margin:0;color:var(--cream);font:15px "Inter Tight",system-ui,sans-serif;padding:56px 56px 80px;min-height:100vh;
@@ -30,7 +30,7 @@ h3{font:400 28px/1 "Instrument Serif",serif;margin:14px 6px 4px}
 <div class=bar><label>Theme <select id=theme></select></label><button id=ground>Merlot ground: on</button><button id=pause>Pause all</button></div>
 <div id=root></div>
 <script>
-const THEMES=['merlot-editorial','forest-editorial','editorial','modern','fashion','glass','comic','grunge','historical','horror','lifestyle','futuristic','lines-of-light'];
+const THEMES=['editorial','modern','fashion','glass','comic','grunge','historical','horror','lifestyle','futuristic','lines-of-light'];
 theme.innerHTML=THEMES.map(t=>`<option>${t}</option>`).join('');
 const NAMES={Carousels:'Carousels and <em>flying</em> cards',Drawn:'Drawn <em>marks</em>',UI:'Interface',Collage:'<em>Cut</em> paper','Photo and paper':'Photos, <em>film</em> and paper',Objects:'Objects and <em>diagrams</em>',Keepsakes:'Keepsakes and <em>objects of time</em>',Stories:'Pages and <em>stories</em>',Numbers:'Numbers that <em>move</em>',Metaphors:'Visual <em>metaphors</em>',Compare:'Compare and <em>contrast</em>'};
 let items=[],ground=true;

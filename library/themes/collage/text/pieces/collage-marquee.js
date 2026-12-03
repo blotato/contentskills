@@ -1,7 +1,7 @@
 import {stage} from '../../kit.js';
 import {C, strip, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, paperDefs, tornPath, hash} from './_fx.js';
 
-// MARQUEE, collage (OVERLAY under her chin, y 1480-1580, see-through elsewhere): a kraft paper ribbon bounces up from below, then a loop
+// MARQUEE, collage (OVERLAY under the speaker's chin, y 1480-1580, see-through elsewhere): a kraft paper ribbon bounces up from below, then a loop
 // of ransom-note words separated by little paper stars scrolls left at a steady speed (stepped at 12 fps), clipped to the ribbon.
 // The ribbon is shaken off at life.
 // Props: words (array, or a string split on | or ,), y (centre, default 1530), speed (px/s, default 170), size (letter size, 76), life, seed.

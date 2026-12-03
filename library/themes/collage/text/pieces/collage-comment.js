@@ -1,7 +1,7 @@
 import {stage} from '../../kit.js';
 import {C, sheet, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash, tapeStrip} from './_fx.js';
 
-// COMMENT CARD, collage OVERLAY (see-through, lives in the clear band above her head, y ~ 240-590): a torn white paper comment card with a
+// COMMENT CARD, collage OVERLAY (see-through, lives in the clear band above the speaker's head, y ~ 240-590): a torn white paper comment card with a
 // pink circle avatar scrap, the commenter's name and the comment itself in ransom-note scraps (own paper and typeface per letter),
 // a tomato heart and a tape strip. The card slaps in from above with an elastic overshoot, the avatar, name, comment and heart pop on
 // in turn, and the whole card is shaken off the table at `life`. A long comment wraps to two lines.

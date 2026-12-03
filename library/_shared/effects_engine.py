@@ -433,7 +433,7 @@ _theme_effects.update(_OVERLAY)
 
 # ---------------------------------------------------------------- Element effects (every theme)
 # coin_rain, chat_bubbles, gold_type, idea_bulb, heart_burst, scribble_notes from library/_shared/element_fx.py.
-# Full-frame designed looks with her cut-out kept in front; registered like the overlay effects, options through `props`.
+# Full-frame designed looks with the speaker's cut-out kept in front; registered like the overlay effects, options through `props`.
 from element_fx import ELEMENT as _ELEMENT
 SPATIAL = SPATIAL + tuple(_ELEMENT)
 CATALOG = SPATIAL + TEMPORAL

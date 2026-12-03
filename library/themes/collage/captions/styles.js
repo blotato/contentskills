@@ -1,4 +1,5 @@
-// Editorial caption styles. See /library/_shared/captions.js for the engine.
+// Caption styles carried over from the earlier editorial captions (they keep that palette; not redrawn in the collage colours yet).
+// See /library/_shared/captions.js for the engine.
 // Each style is a pure function of (phrase, time). The owner's recorded taste (style/profile.json) is the starting
 // point: a small sentence-case serif on a tight box, the spoken word in the accent. Colours are the theme's, i.e. the
 // footage's: aubergine ink, daylight paper, wine and blush. Words marked in a storyboard's "emphasis" are set in the

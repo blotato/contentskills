@@ -2,7 +2,7 @@ import {stage} from '../../kit.js';
 import {C, F, sheet, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash, tapeStrip} from './_fx.js';
 import {grain} from './_collage.js';
 
-// CHECKLIST, collage CUTAWAY (full frame, hides her): a torn lined notepad sheet with a tomato header slaps down, then 3-5 items are written on in
+// CHECKLIST, collage CUTAWAY (full frame, hides the speaker): a torn lined notepad sheet with a tomato header slaps down, then 3-5 items are written on in
 // ransom-note scraps one after another and each gets a hand-drawn tomato tick that pops with an elastic overshoot.
 // Props: items [..] (3-5), title (ransom word on the header, default 'TO DO'), life, seed.
 export const meta = {duration: 4.6, live: true};

@@ -2,7 +2,7 @@ import {stage} from '../../kit.js';
 import {C, strip, put, spring, frame, FPS, fall, planWord, makeWord, seedOf} from './_fx.js';
 
 // TORN DIVIDER, collage (OVERLAY, see-through): a long torn kraft paper strip rips across the top band (default y 300) from left to
-// right, overshoots its mark, a ransom-note word slams onto it, then the whole strip is shaken off. Stays inside x 70-1010, above her head.
+// right, overshoots its mark, a ransom-note word slams onto it, then the whole strip is shaken off. Stays inside x 70-1010, above the speaker's head.
 // Props: word, y (centre, 232-600), size (letter size), life (s), seed.
 export const meta = {duration: 3.2, live: true};
 export const defaults = {word: 'Chapter two', y: 330, size: 112};

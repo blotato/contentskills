@@ -1,8 +1,8 @@
 {
  "id": "overlays",
  "title": "Overlays",
- "summary": "See-through graphics for footage in the collage look: paper scraps, torn strips, tape, die-cut stickers and hand-drawn marker lines laid over the clip. Printed type (Fraunces, DM Sans, DM Mono) on paper so every line stays readable; elastic overshoot entrances on a stepped 12 fps clock with a +-1 px boil, exits are a fall. Defaults keep to the band above her head (y 232-600) or under her chin (ends by y 1470), never on her face.",
- "usage": "In a footage storyboard: {\"piece\": \"overlays/stat-card\", \"start\": 1.2, \"end\": 4.4, \"props\": {\"value\": \"2,400\", \"label\": \"DAILY VIEWS\"}}. Positions are 1080x1920 frame pixels; each piece falls off the table before its end when the player passes `life`. Default placement: top band y 232-600 (quote-scrap, headline-strip, kicker, stat-card, counter-strip, progress-strips, rating-cutout, price-slash, callout-circle, location-pin, scribble-divider, timestamp-tab, checklist-note, step-badge, comment-bubble, subscribe-sticker and face-sticker at right of her head), under the chin y ~1385 (name-tag, cta-ribbon), corner-frame around the picture (y 232-1150). Added templates for her brand (top band, never on her face): link-card, post-card, listicle-number, hot-take, before-after-tag, step-card, countdown-tag, definition-card, testimonial-scrap, comment-reply. Helpers: overlays/pieces/_ov.js, _paper.js.",
+ "summary": "See-through graphics for footage in the collage look: paper scraps, torn strips, tape, die-cut stickers and hand-drawn marker lines laid over the clip. Printed type (Fraunces, DM Sans, DM Mono) on paper so every line stays readable; elastic overshoot entrances on a stepped 12 fps clock with a +-1 px boil, exits are a fall. Defaults keep to the band above the speaker's head (y 232-600) or under the speaker's chin (ends by y 1470), never on the speaker's face.",
+ "usage": "In a footage storyboard: {\"piece\": \"overlays/stat-card\", \"start\": 1.2, \"end\": 4.4, \"props\": {\"value\": \"2,400\", \"label\": \"DAILY VIEWS\"}}. Positions are 1080x1920 frame pixels; each piece falls off the table before its end when the player passes `life`. Default placement: top band y 232-600 (quote-scrap, headline-strip, kicker, stat-card, counter-strip, progress-strips, rating-cutout, price-slash, callout-circle, location-pin, scribble-divider, timestamp-tab, checklist-note, step-badge, comment-bubble, subscribe-sticker and face-sticker at right of the speaker's head), under the chin y ~1385 (name-tag, cta-ribbon), corner-frame around the picture (y 232-1150). Added templates for the user's brand (top band, never on the speaker's face): link-card, post-card, listicle-number, hot-take, before-after-tag, step-card, countdown-tag, definition-card, testimonial-scrap, comment-reply. Helpers: overlays/pieces/_ov.js, _paper.js.",
  "groups": [
   "Name and type",
   "Data",
@@ -18,7 +18,7 @@
    "name": "Name tag",
    "group": "Name and type",
    "piece": "overlays/name-tag",
-   "description": "A white card held down by two tape strips slaps in from the left under her chin (default centre y 1385, ends by y 1470); name in black Fraunces, a sun-yellow marker swipe draws behind the role. Props: name, role, x, y, life, seed.",
+   "description": "A white card held down by two tape strips slaps in from the left under the speaker's chin (default centre y 1385, ends by y 1470); name in black Fraunces, a sun-yellow marker swipe draws behind the role. Props: name, role, x, y, life, seed.",
    "over": true
   },
   {
@@ -50,7 +50,7 @@
    "name": "CTA ribbon",
    "group": "Name and type",
    "piece": "overlays/cta-ribbon",
-   "description": "A tomato paper ribbon with swallow-tail folded ends and white stitching, one line of heavy white Fraunces; slams in from the right under her chin (centre y 1385, ends by y 1470). For save this / follow / link in bio. Props: text, x, y, color (crimson|sky|ink), life, seed.",
+   "description": "A tomato paper ribbon with swallow-tail folded ends and white stitching, one line of heavy white Fraunces; slams in from the right under the speaker's chin (centre y 1385, ends by y 1470). For save this / follow / link in bio. Props: text, x, y, color (crimson|sky|ink), life, seed.",
    "over": true
   },
   {
@@ -98,7 +98,7 @@
    "name": "Callout circle",
    "group": "Pointers and frames",
    "piece": "overlays/callout-circle",
-   "description": "A taped note with a hand-drawn dashed tomato circle that draws round whatever `target` points at, plus a dashed ink arrow from the note; default note in the top band, target right of her head (keep it off her face). Props: text, note [x, y], target [x, y], size [w, h], w, life, seed.",
+   "description": "A taped note with a hand-drawn dashed tomato circle that draws round whatever `target` points at, plus a dashed ink arrow from the note; default note in the top band, target right of the speaker's head (keep it off the speaker's face). Props: text, note [x, y], target [x, y], size [w, h], w, life, seed.",
    "over": true
   },
   {
@@ -122,7 +122,7 @@
    "name": "Corner frame",
    "group": "Pointers and frames",
    "piece": "overlays/corner-frame",
-   "description": "Four kraft/tomato photo-corner mounts snap onto the corners of a frame (default x 60-1020, y 232-1150, clear of the button column) one after another; only the corners draw so her face stays clear; optional caps labels. Props: labels [..], x0, y0, x1, y1, leg, life, seed.",
+   "description": "Four kraft/tomato photo-corner mounts snap onto the corners of a frame (default x 60-1020, y 232-1150, clear of the button column) one after another; only the corners draw so the speaker's face stays clear; optional caps labels. Props: labels [..], x0, y0, x1, y1, leg, life, seed.",
    "over": true
   },
   {
@@ -162,7 +162,7 @@
    "name": "Subscribe sticker",
    "group": "Interface and stickers",
    "piece": "overlays/subscribe-sticker",
-   "description": "A die-cut tomato sticker with a thick white border and a paper bell slaps on right of her head (centre 830, 410); the bell rings on the stepped clock and a sun '1' notification dot pops. Props: word, x, y, r, life, seed.",
+   "description": "A die-cut tomato sticker with a thick white border and a paper bell slaps on right of the speaker's head (centre 830, 410); the bell rings on the stepped clock and a sun '1' notification dot pops. Props: word, x, y, r, life, seed.",
    "over": true
   },
   {
@@ -170,7 +170,7 @@
    "name": "Face sticker",
    "group": "Interface and stickers",
    "piece": "overlays/face-sticker",
-   "description": "An emoji-like die-cut sun-yellow sticker with cut-out features (face: smile | wow | wink | love | cool), jittering ink spark dashes and an optional tomato word strip; right of her head (centre 830, 410). Props: face, word, x, y, r, life, seed.",
+   "description": "An emoji-like die-cut sun-yellow sticker with cut-out features (face: smile | wow | wink | love | cool), jittering ink spark dashes and an optional tomato word strip; right of the speaker's head (centre 830, 410). Props: face, word, x, y, r, life, seed.",
    "over": true
   },
   {

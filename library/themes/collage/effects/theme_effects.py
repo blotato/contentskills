@@ -586,8 +586,8 @@ def _mask_poly(h, w, poly):
 # ================================================================== 7. collage_torn_person
 def collage_torn_person(img, progress, amount, frame, seed, props=None):
     """The person cut out of the footage with scissors-and-fingers: a torn white fibre rim and a soft paper shadow round
-    her, standing on a collage table (cream sheet, kraft band, scraps, tape) instead of the room. The rim re-tears and
-    she jitters 1-2 px at 12 fps. Needs the person matte, so it renders in make."""
+    the speaker, standing on a collage table (cream sheet, kraft band, scraps, tape) instead of the room. The rim re-tears and
+    the speaker jitters 1-2 px at 12 fps. Needs the person matte, so it renders in make."""
     import signature
     h, w = img.shape[:2]; s = w / 1080; step = _step(frame); sp = _sp(progress, props)
     f = _f(img); k = _ease(sp / .18)
@@ -658,7 +658,7 @@ def collage_paper_grade(img, progress, amount, frame, seed, props=None):
 # ================================================================== 10. collage_offset_shadow
 def collage_offset_shadow(img, progress, amount, frame, seed, props=None):
     """A cut-paper offset: a flat tomato silhouette of the person is cut out and pasted slightly behind and to the
-    right of her, a torn white rim round her, the room washed paler so she stands out. The silhouette jumps 1-3 px at
+    right of the speaker, a torn white rim round the speaker, the room washed paler so the speaker stands out. The silhouette jumps 1-3 px at
     12 fps. Needs the person matte, so it renders in make. props: dx, dy (px at 1080 wide: 40, 32)."""
     import signature
     h, w = img.shape[:2]; s = w / 1080; step = _step(frame); sp = _sp(progress, props)

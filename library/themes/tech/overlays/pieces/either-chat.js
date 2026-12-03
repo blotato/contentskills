@@ -1,7 +1,7 @@
 import {C, F, stage, unit, label, mono, up, span, snap, glide} from '../../kit.js';
 
 // "Any chat will do": two app pills (CLAUDE, MUSE) either side of a small OR, and a check pill under them. Each pill is ONE unit
-// with its own mark; the check pill lands last. Overlay in the band above her head. Props: a, b, note, y.
+// with its own mark; the check pill lands last. Overlay in the band above the speaker's head. Props: a, b, note, y.
 export const meta = {duration: 3, live: true};
 export const defaults = {a: 'CLAUDE', b: 'MUSE', note: 'ANY CHAT WORKS', y: 290};
 

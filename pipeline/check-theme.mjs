@@ -22,8 +22,9 @@ for (const t of themes) {
     const n = {overlays: count(`${b}/${ovDir}/pieces`, '.js'), text: count(`${b}/text/pieces`, '.js'), effects: count(`${b}/effects/clips`), transitions: count(`${b}/transitions/clips`), fonts: count(`${b}/fonts/files`), captions: fs.existsSync(`${b}/captions/catalog.json`) ? JSON.parse(fs.readFileSync(`${b}/captions/catalog.json`, 'utf8')).length : -1, d3: count(`${b}/d3/pieces`, '.js'), three: count(`${b}/three/pieces`, '.js'), lottie: count(`${b}/lottie/animations`, '.json')};
     for (const [k, m] of Object.entries(MIN)) if (n[k] < m) issues.push(`${k}: ${n[k]} (minimum ${m})`);
   }
-  if (!fs.existsSync(`projects/${th.demo || t + '-demo'}/storyboard.json`)) issues.push(`no demo project projects/${t}-demo`);
-  console.log(issues.length ? `FAIL ${t}\n  - ${issues.join('\n  - ')}` : `ok   ${t}`); if (issues.length) bad++;
+  // Projects are never committed, so a missing demo is a reminder for the theme's author, not a failure.
+  const demo = th.demo || `${t}-demo`, note = fs.existsSync(path.join(root, '../../projects', demo, 'storyboard.json')) ? '' : `\n  · no demo project yet: projects/${demo}`;
+  console.log((issues.length ? `FAIL ${t}\n  - ${issues.join('\n  - ')}` : `ok   ${t}`) + note); if (issues.length) bad++;
 }
 process.exit(bad ? 1 : 0);
 

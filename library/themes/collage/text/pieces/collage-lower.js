@@ -2,7 +2,7 @@ import {stage} from '../../kit.js';
 import {C, F, strip, put, spring, frame, FPS, fall, planWord, makeWord, seedOf} from './_fx.js';
 
 // LOWER THIRD, collage: a kraft strip shoots in from the left and overshoots past its mark, the name slams on in ransom-note scraps,
-// a coloured role scrap drops under it. Sits BELOW her chin (default y 1430, bar height ~190), never on the face. See-through.
+// a coloured role scrap drops under it. Sits BELOW the speaker's chin (default y 1430, bar height ~190), never on the face. See-through.
 // Props: name, role, y, life, seed.
 export const meta = {duration: 3, live: true};
 export const defaults = {name: 'Your Name', role: 'creator', y: 1490};

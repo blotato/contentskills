@@ -1,6 +1,6 @@
 import {C, F, stage, unit, label, fx, span, snap, spring, up, typed, measure} from '../../kit.js';
 
-// A comments sheet: her word types into the input, posts as a comment (it rises from the box), earns a heart that pops,
+// A comments sheet: the speaker's word types into the input, posts as a comment (it rises from the box), earns a heart that pops,
 // and a reply lands under it. Card and contents are one unit. Props: word (typed), reply, name, y (card top).
 export const meta = {duration: 4.6, live: true};
 export const defaults = {word: 'CLAUDE', reply: 'sent you the pack', name: 'you', y: 1010};

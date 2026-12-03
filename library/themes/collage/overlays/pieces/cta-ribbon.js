@@ -1,6 +1,6 @@
 import {rig, pose, place, boil, sheet, t, C, F, measure, frame, px} from './_ov.js';
 
-// CTA RIBBON, collage OVERLAY (see-through, UNDER her chin: default centre y 1385, ribbon 120 tall, ends by y ~1470): a tomato paper ribbon with swallow-tail
+// CTA RIBBON, collage OVERLAY (see-through, UNDER the speaker's chin: default centre y 1385, ribbon 120 tall, ends by y ~1470): a tomato paper ribbon with swallow-tail
 // ends and folded back-tails in deep tomato, white stitching top and bottom and one line of heavy white Fraunces. It slams in from the right edge with an
 // elastic overshoot and rocks; falls at life. For "save this", "follow for more", "link in bio".
 // Props: text, x (540), y (1385), color (crimson|sky|ink), life, seed.

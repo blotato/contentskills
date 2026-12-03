@@ -73,7 +73,7 @@
    "name": "The bill",
    "group": "Reel effects",
    "piece": "overlays/fx-the-bill",
-   "description": "A glass ticket rises out of a glowing slot under her chin and types each instruction line, then a total in the accent. Props: header, lines (up to 4), total.",
+   "description": "A glass ticket rises out of a glowing slot under the speaker's chin and types each instruction line, then a total in the accent. Props: header, lines (up to 4), total.",
    "over": true
   },
   {
@@ -97,7 +97,7 @@
    "name": "To-do",
    "group": "Reel effects",
    "piece": "overlays/fx-todo",
-   "description": "A glass checklist card under her chin that ticks its lines off one by one (circle fills, tick draws, line strikes and dims) with a live count. Props: title, items (up to 4), y.",
+   "description": "A glass checklist card under the speaker's chin that ticks its lines off one by one (circle fills, tick draws, line strikes and dims) with a live count. Props: title, items (up to 4), y.",
    "over": true
   },
   {
@@ -105,7 +105,7 @@
    "name": "Comment box",
    "group": "Reel effects",
    "piece": "overlays/fx-comment-box",
-   "description": "A comments sheet: her word types into the input, posts as a comment, earns a popping heart, and a reply lands under it. Props: word, reply, name, y.",
+   "description": "A comments sheet: the speaker's word types into the input, posts as a comment, earns a popping heart, and a reply lands under it. Props: word, reply, name, y.",
    "over": true
   },
   {
@@ -233,7 +233,7 @@
    "name": "Timeline",
    "group": "Reel effects",
    "piece": "overlays/fx-timeline",
-   "description": "A glass editing timeline under her chin: clips draw into three tracks while a glowing playhead sweeps them, with a REC chip and running timecode at the top. Props: title, rec, tracks (1-4), seed.",
+   "description": "A glass editing timeline under the speaker's chin: clips draw into three tracks while a glowing playhead sweeps them, with a REC chip and running timecode at the top. Props: title, rec, tracks (1-4), seed.",
    "over": true
   },
   {
@@ -241,7 +241,7 @@
    "name": "Headline box",
    "group": "Reel effects",
    "piece": "overlays/fx-headline-box",
-   "description": "A two-line headline above her head: line one builds letter by letter, line two sits in a tinted glass box that springs in as one unit. Props: line1, line2, y, size.",
+   "description": "A two-line headline above the speaker's head: line one builds letter by letter, line two sits in a tinted glass box that springs in as one unit. Props: line1, line2, y, size.",
    "over": true
   },
   {
@@ -249,7 +249,7 @@
    "name": "Profile wall",
    "group": "Reel effects",
    "piece": "overlays/fx-profile-wall",
-   "description": "Rounded reel tiles with view counts spring in above and below her head while a follower counter card ticks up between them. Props: value, label, views, images, seed.",
+   "description": "Rounded reel tiles with view counts spring in above and below the speaker's head while a follower counter card ticks up between them. Props: value, label, views, images, seed.",
    "over": true
   },
   {
@@ -257,7 +257,7 @@
    "name": "Tier list",
    "group": "Reel effects",
    "piece": "overlays/fx-tier-list",
-   "description": "A glass S/A/B/C tier list under her chin; the hero chip flies in from the right and lands in S as the cell lights. Props: hero, title, tiers ({A,B,C: [chips]}).",
+   "description": "A glass S/A/B/C tier list under the speaker's chin; the hero chip flies in from the right and lands in S as the cell lights. Props: hero, title, tiers ({A,B,C: [chips]}).",
    "over": true
   },
   {
@@ -265,7 +265,7 @@
    "name": "B-roll split",
    "group": "Reel effects",
    "piece": "overlays/fx-broll-split",
-   "description": "A rounded b-roll window drops over the top half with a sticker chip and glowing divider; she stays in the bottom half. Props: image, sticker, tag.",
+   "description": "A rounded b-roll window drops over the top half with a sticker chip and glowing divider; the speaker stays in the bottom half. Props: image, sticker, tag.",
    "over": true
   },
   {
@@ -273,7 +273,7 @@
    "name": "Phone fan",
    "group": "Reel effects",
    "piece": "overlays/fx-phone-fan",
-   "description": "Glass phones fan out like a hand of cards below her chin under a two-line headline. Props: line1, line2, count (3-7), images, views.",
+   "description": "Glass phones fan out like a hand of cards below the speaker's chin under a two-line headline. Props: line1, line2, count (3-7), images, views.",
    "over": true
   },
   {
@@ -289,7 +289,7 @@
    "name": "Headline wall",
    "group": "Reel effects",
    "piece": "overlays/fx-headline-wall",
-   "description": "Rows of glass headline chips pile up above and below her head, then a big total card pops in front and counts up. Props: headlines, value, label, seed.",
+   "description": "Rows of glass headline chips pile up above and below the speaker's head, then a big total card pops in front and counts up. Props: headlines, value, label, seed.",
    "over": true
   },
   {
@@ -297,7 +297,7 @@
    "name": "Checklist",
    "group": "Reel effects",
    "piece": "overlays/fx-checklist",
-   "description": "A glass task card under her chin: each step slides in, its ring spins, then fills and ticks. Props: title, steps (up to 5), note.",
+   "description": "A glass task card under the speaker's chin: each step slides in, its ring spins, then fills and ticks. Props: title, steps (up to 5), note.",
    "over": true
   },
   {
@@ -602,7 +602,7 @@
    "group": "Labels",
    "piece": "overlays/prompt-bar",
    "over": true,
-   "description": "A glass chat bar above her head typing a prompt, topic in white then the keyword in accent, caret blinking, optional badge. Props: text, keyword, badge, y, size."
+   "description": "A glass chat bar above the speaker's head typing a prompt, topic in white then the keyword in accent, caret blinking, optional badge. Props: text, keyword, badge, y, size."
   },
   {
    "id": "either-chat",

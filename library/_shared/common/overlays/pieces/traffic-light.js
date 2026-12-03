@@ -2,7 +2,7 @@ import {text, fade, leave, glide, span, mix, shade} from '../../kit.js';
 import {stageG} from './_deck.js';
 
 // A traffic light cycles stop, wait, go: only one lamp is lit at a time and its word appears beside it; on go the
-// gold lamp glows. In merlot the stop lamp is the one place red is allowed. Props: words (3), x, y, size.
+// gold lamp glows. In the editorial theme the stop lamp is the one place red is allowed. Props: words (3), x, y, size.
 export const meta = {duration: 4.2, live: true};
 export const defaults = {x: 400, y: 1050, size: 150, words: ['Stop', 'Think', 'Go']};
 

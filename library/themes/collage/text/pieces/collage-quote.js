@@ -2,7 +2,7 @@ import {stage, measure} from '../../kit.js';
 import {C, F, sheet, strip, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash, tapeStrip, paperDefs} from './_fx.js';
 import {grain} from './_collage.js';
 
-// QUOTE CARD, collage CUTAWAY (full frame, hides her): a big torn paper card drops in over a kraft backing sheet, giant hand-cut tomato quote marks
+// QUOTE CARD, collage CUTAWAY (full frame, hides the speaker): a big torn paper card drops in over a kraft backing sheet, giant hand-cut tomato quote marks
 // pop at its corners, the quote lands line by line in ransom-note scraps and the author sticks on at the bottom on a yellow paper strip.
 // Props: quote, by, life, seed.
 export const meta = {duration: 4.4, live: true};

@@ -2,7 +2,7 @@ import {stage} from '../../kit.js';
 import {C, sheet, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash, tapeStrip} from './_fx.js';
 import {grain} from './_collage.js';
 
-// POLAROID PILE, collage CUTAWAY (full frame, hides her): 2-4 torn white polaroid frames with dark placeholder photos (swap for real
+// POLAROID PILE, collage CUTAWAY (full frame, hides the speaker): 2-4 torn white polaroid frames with dark placeholder photos (swap for real
 // pictures), a tape strip each and a caption in ransom-note scraps. They are dropped onto the table one after another from close to the
 // camera (elastic overshoot, spin wobble), overlapping like a pile. Shaken off at `life`.
 // Props: captions [2-4 short strings], life, seed.

@@ -1,6 +1,6 @@
 import {C, stage, glass, word, mono, fit, capH, up, span, snap, glide, spring, photo} from '../../kit.js';
 
-// Phones fanned like a hand of cards below her chin, each a rounded glass handset that rises and swings out with a spring, under a
+// Phones fanned like a hand of cards below the speaker's chin, each a rounded glass handset that rises and swings out with a spring, under a
 // two-line headline. Props: line1, line2, count (3-7), images (optional urls), views.
 export const meta = {duration: 4, live: true};
 export const defaults = {line1: 'One idea.', line2: 'Many short videos.', count: 5, images: [], views: ['10K', '20K', '30K', '40K', '50K', '60K', '70K']};

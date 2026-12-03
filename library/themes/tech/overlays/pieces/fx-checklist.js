@@ -1,6 +1,6 @@
 import {C, F, stage, unit, label, mono, fx, up, span, snap, glide, spring, settle} from '../../kit.js';
 
-// A task card builds under her chin: each step slides in, its ring spins while it works, then fills with the brand colour and a tick
+// A task card builds under the speaker's chin: each step slides in, its ring spins while it works, then fills with the brand colour and a tick
 // draws. The whole card is one unit. Props: title, steps (array of strings, up to 5), note.
 export const meta = {duration: 4, live: true};
 export const defaults = {title: 'CLAUDE IS EDITING YOUR CLIP', steps: ['Found your face', 'Cut the dead air', 'Put the text behind you', 'Graded the colour', 'Rendered in 4K'], note: 'STEP BY STEP'};

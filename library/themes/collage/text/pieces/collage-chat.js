@@ -2,7 +2,7 @@ import {stage} from '../../kit.js';
 import {C, sheet, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash, tapeStrip} from './_fx.js';
 import {grain} from './_collage.js';
 
-// CHAT THREAD, collage CUTAWAY (full frame, hides her): 3-4 torn paper speech bubbles down a kraft-grain table, alternating left (them,
+// CHAT THREAD, collage CUTAWAY (full frame, hides the speaker): 3-4 torn paper speech bubbles down a kraft-grain table, alternating left (them,
 // white paper) and right (me, tomato paper). Each pops in from its side with an elastic overshoot, 0.4 s apart, the text lands in
 // ransom-note scraps, a tape strip holds the corner. Shaken off at `life`.
 // Props: messages [{from: 'me'|'them', text}], life, seed.

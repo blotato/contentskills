@@ -2,8 +2,8 @@ import {stage, wrap, measure} from '../../kit.js';
 import {C, F, text, paperDefs, spring, frame, FPS, fall, hash, seedOf, f1} from './_fx.js';
 
 // SPEECH BUBBLE, collage OVERLAY (top band): a torn, slightly lumpy paper speech bubble with a tail pops open from the tip of its tail with an elastic
-// overshoot and a tilt wobble; a tomato quote-mark scrap slaps onto its corner. Short quote (up to 3 lines). Sits above her head, tail pointing down at her.
-// Props: quote, x, y (bubble centre, y 330-440), tx, ty (tail tip; default just above her head, y <= 600), size (px >= 44), life (s), seed.
+// overshoot and a tilt wobble; a tomato quote-mark scrap slaps onto its corner. Short quote (up to 3 lines). Sits above the speaker's head, tail pointing down at the speaker.
+// Props: quote, x, y (bubble centre, y 330-440), tx, ty (tail tip; default just above the speaker's head, y <= 600), size (px >= 44), life (s), seed.
 export const meta = {duration: 3, live: true};
 export const defaults = {quote: 'wait, it works?', x: 540, y: 385, size: 58};
 

@@ -1,7 +1,7 @@
 import {C, stage, unit, photo, chip, label, fx, up, span, snap} from '../../kit.js';
 
 // Split screen: a rounded b-roll window drops over the top half (an image if `image` is given, otherwise glowing rings and a play mark)
-// with a price-style sticker chip on its corner and a glowing divider; her footage stays in the bottom half. Props: image, sticker, tag.
+// with a price-style sticker chip on its corner and a glowing divider; the speaker's footage stays in the bottom half. Props: image, sticker, tag.
 export const meta = {duration: 4, live: true};
 export const defaults = {image: null, sticker: '$29 / MO', tag: 'B-ROLL'};
 

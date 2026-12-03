@@ -2,7 +2,7 @@ import {stage} from '../../kit.js';
 import {C, hash, tornPath, paperDefs, frame, FPS, fall, stick} from './_fx.js';
 
 // CORNER SCRAPS, collage (OVERLAY, see-through): two clusters of small cut paper shapes (star, arrow, triangle, disc, diamond, torn bar)
-// pop in at the top left and top right corners of the frame (y 232-520, never near her face), overshoot, then jitter at 12 fps like
+// pop in at the top left and top right corners of the frame (y 232-520, never near the speaker's face), overshoot, then jitter at 12 fps like
 // stop-motion, and are shaken off at the end.
 // Props: life (s), seed.
 export const meta = {duration: 3.2, live: true};

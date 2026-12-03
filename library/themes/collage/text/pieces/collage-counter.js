@@ -2,7 +2,7 @@ import {stage, comma} from '../../kit.js';
 import {grain} from './_collage.js';
 import {C, F, text, strip, put, spring, frame, FPS, fall, sheet, seedOf, hash, tapeStrip} from './_fx.js';
 
-// COUNTER (cutaway, fills the frame, nothing on her face): a torn white sheet over a kraft one slaps down (overshoot + tilt wobble), the number counts up in jumps at 12 fps
+// COUNTER (cutaway, fills the frame, nothing on the speaker's face): a torn white sheet over a kraft one slaps down (overshoot + tilt wobble), the number counts up in jumps at 12 fps
 // and slams to its final value with a big overshoot, a teal caption strip bounces under it. Props: value, prefix, suffix, label, y, life.
 export const meta = {duration: 3.4, live: true};
 export const defaults = {value: 40000, prefix: '', suffix: '', label: 'followers', y: 820};

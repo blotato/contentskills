@@ -1,6 +1,6 @@
 import {C, F, stage, unit, chip, label, up, span, glide, spring, clamp} from '../../kit.js';
 
-// A glass tier list under her chin (rows S A B C, letter cells, empty slots) and one chip, the hero item, flies in from the right and
+// A glass tier list under the speaker's chin (rows S A B C, letter cells, empty slots) and one chip, the hero item, flies in from the right and
 // lands in the top tier with a spring while the S cell lights. Props: hero, tiers ({A:[..],B:[..],C:[..]} filler chips), title.
 export const meta = {duration: 4, live: true};
 export const defaults = {hero: 'CLAUDE', title: 'BEST WAY TO EDIT', tiers: {A: ['TEMPLATES'], B: ['TIMELINES'], C: ['BY HAND']}};

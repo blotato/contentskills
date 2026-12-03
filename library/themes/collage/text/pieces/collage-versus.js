@@ -2,7 +2,7 @@ import {stage} from '../../kit.js';
 import {C, sheet, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash, tornPath, paperDefs} from './_fx.js';
 import {grain} from './_collage.js';
 
-// VERSUS, collage CUTAWAY (full frame, hides her): two torn paper cards fly in from the left and right and slam together (hard overshoot, a little
+// VERSUS, collage CUTAWAY (full frame, hides the speaker): two torn paper cards fly in from the left and right and slam together (hard overshoot, a little
 // table shake), then a jagged tomato burst with VS in ransom-note scraps pops in the middle. Each card carries one ransom-note word or phrase.
 // Props: left, right (words, max two lines each), life, seed.
 export const meta = {duration: 3.6, live: true};

@@ -1,7 +1,7 @@
 import {stage} from '../../kit.js';
 import {C, paperDefs, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash, f1, tapeStrip} from './_fx.js';
 
-// STAR RATING, collage OVERLAY (see-through, top band above her head, y ~ 280-580): five hand-cut paper stars in a row pop on one after
+// STAR RATING, collage OVERLAY (see-through, top band above the speaker's head, y ~ 280-580): five hand-cut paper stars in a row pop on one after
 // another (0.17 s apart, elastic overshoot, spinning wobble). The first `rating` stars are sun yellow and tomato, the rest are pale
 // kraft. A ransom-note label slams on under them with a tomato tape strip. Shaken off at `life`.
 // Props: rating (1-5, default 5), label, x (540), y (row centre, 365), life, seed.

@@ -1,7 +1,7 @@
 """Collage-style storyboard generator for a talking-head clip.   python build-storyboard.py   (run inside projects/<name>/)
 Copy this file into projects/<name>/, fill in PLAN from the transcript (edit/words.json), run it, then `npm run check <name>`.
 Rules baked in: theme collage, captions fixed in one place, no automatic sounds, a soft pop on landings, overlays only in the clear band
-above her head (y 232-600) or under her chin (y ~1490); full-frame pieces are cutaways (they hide her). Each overlay lands ON the spoken word:
+above the speaker's head (y 232-600) or under the speaker's chin (y ~1490); full-frame pieces are cutaways (they hide the speaker). Each overlay lands ON the spoken word:
 set `start` to that word's start time from words.json (a hair before is fine, never after)."""
 import json, os
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,7 +16,7 @@ def kw(word, start, end, size=120): ov('text/collage-keyword', start, end, {'wor
 # ---- PLAN: one entry per beat (a beat is a phrase, a new element lands about every 1.5-3 s) ---------------------------------
 # kw('KEY WORD', start, end)                                                    heading in the top band, ransom-note letters
 # ov('text/collage-strike', s, e, {'from': 'OLD', 'to': '*NEW*', 'swap': 2.5, 'y': 360, 'size': 105}, sound='pop')   word struck out and replaced
-# ov('text/collage-lower', s, e, {'name': 'Her Name', 'role': 'creator', 'y': 1490}, sound='pop')                    lower third under the chin
+# ov('text/collage-lower', s, e, {'name': 'Your Name', 'role': 'creator', 'y': 1490}, sound='pop')                    lower third under the chin
 # ov('text/collage-title', s, e, {'lines': ['Line one', 'a *key* word']}, cutaway=True, sound='pop')                  full-frame title card (cutaway)
 # ov('text/collage-burst', s, e, {'word': 'LOOK', 'y': 370, 'size': 110}, sound='pop')                               burst sticker
 # lists: kw('1 FIRST', ...), kw('2 SECOND', ...) on each spoken item

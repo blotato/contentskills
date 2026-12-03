@@ -2,7 +2,7 @@ import {stage} from '../../kit.js';
 import {C, F, sheet, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash} from './_fx.js';
 import {grain} from './_collage.js';
 
-// RANKING, collage CUTAWAY (full frame, hides her): 3-5 torn paper strips stacked like a podium list, each with a numbered paper disc and the item
+// RANKING, collage CUTAWAY (full frame, hides the speaker): 3-5 torn paper strips stacked like a podium list, each with a numbered paper disc and the item
 // as ransom-note words. Counts down: the last place flies in first from alternating sides and #1 lands last, biggest, with the hardest overshoot.
 // Props: items [..] (best first, 3-5 words), life, seed.
 export const meta = {duration: 4, live: true};

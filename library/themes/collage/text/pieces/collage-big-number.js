@@ -3,7 +3,7 @@ import {C, F, strip, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, 
 
 // BIG NUMBER, collage OVERLAY (top band, see-through, over footage): a huge number in ransom-note scraps is slammed in, counts up in
 // three jumps (each jump re-slams the digits), overshoots past its value and settles on it. A small paper label scrap drops under it.
-// Lives in the clear band above her head (y 232-600); never on the face.
+// Lives in the clear band above the speaker's head (y 232-600); never on the face.
 // Props: value (number), prefix, suffix (e.g. '%', 'K'), decimals, label, x, y (centre of the digits), size, life, seed.
 export const meta = {duration: 3.2, live: true};
 export const defaults = {value: 12400, prefix: '', suffix: '', decimals: 0, label: 'your label here', x: 540, y: 370, size: 200};

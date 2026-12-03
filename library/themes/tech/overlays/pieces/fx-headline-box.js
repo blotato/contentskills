@@ -1,6 +1,6 @@
 import {C, F, stage, unit, word, label, fit, capH, measure, up, span, snap, glide, spring} from '../../kit.js';
 
-// A clean two-line headline above her head: line one builds in white letter by letter; line two sits in a glass box tinted with the brand
+// A clean two-line headline above the speaker's head: line one builds in white letter by letter; line two sits in a glass box tinted with the brand
 // colour that springs in as ONE unit. Props: line1, line2, y (top of line one), size.
 export const meta = {duration: 3.5, live: true};
 export const defaults = {line1: 'How I plan', line2: 'every short video.', y: 280, size: 84};

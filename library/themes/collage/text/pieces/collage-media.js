@@ -2,7 +2,7 @@ import {stage} from '../../kit.js';
 import {C, F, sheet, strip, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, tapeStrip} from './_fx.js';
 import {grain} from './_collage.js';
 
-// MEDIA PLACEHOLDER, collage CUTAWAY (fills the frame, so nothing sits on her face): a torn white photo print on a kraft sheet on the
+// MEDIA PLACEHOLDER, collage CUTAWAY (fills the frame, so nothing sits on the speaker's face): a torn white photo print on a kraft sheet on the
 // card table, four tape corners, a ransom-note label and a play scrap. Everything slams in with overshoot. Swap the print for real media.
 // Props: label (ransom words), color (tomato|sun|sky|pink), life, seed.
 export const meta = {duration: 3, live: true};

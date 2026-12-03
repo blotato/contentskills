@@ -1,6 +1,6 @@
 import {C, F, stage, chip, label, fx, span, glide, snap, spring, mix, up, mono} from '../../kit.js';
 
-// Her video shrinks into a reel card: the frame is dimmed everywhere but a rounded window that eases in from full size, then the
+// The speaker's video shrinks into a reel card: the frame is dimmed everywhere but a rounded window that eases in from full size, then the
 // app chrome (REELS chip, handle, heart / comment / share) springs on around it. Props: handle, likes.
 export const meta = {duration: 3.8, live: true};
 export const defaults = {handle: '@you', likes: '12.4K'};

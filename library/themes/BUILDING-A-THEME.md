@@ -51,6 +51,19 @@ Category order in `theme.json`: `overlays`, `text`, `effects`, `transitions`, `f
 `voiceover`, `d3`, `three`, `lottie`. (`voiceover` is shared: list it, add no folder.) Catalog items
 keep the shape `{id, name, group, piece: "<category>/<id>", description}`.
 
+## Two-tone text (`"twoTone"`)
+
+A title that crosses a pale wall and a dark jumper can flip colour with the picture behind it. A theme opts in from its `theme.json`:
+
+```json
+"twoTone": {"ink": {"marker": "#FF00FF", "bright": "ink", "dark": "surface"}}
+```
+
+A piece draws that text in the marker colour (a flag colour nothing else in the theme uses; the kit exports it, see `twoToneInk()` in
+`library/themes/editorial/kit.js`). The compositor (`pipeline/composite.py`) then turns every marker pixel into `bright` where the
+footage behind it is bright and `dark` where it is dark. Colours are a hex or the name of one of the theme's `colors`. A theme
+without `"twoTone"` is never touched.
+
 ## Painted art (`art/`)
 
 For themes whose look is painted rather than drawn. The rule: the image model paints, code animates

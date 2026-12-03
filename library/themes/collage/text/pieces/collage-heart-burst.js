@@ -1,9 +1,9 @@
 import {stage} from '../../kit.js';
 import {C, paperDefs, put, spring, frame, FPS, fall, seedOf, hash, f1} from './_fx.js';
 
-// HEART BURST, collage OVERLAY (see-through, top band above her head, y ~ 235-590): a big tomato paper heart slams in with an elastic
+// HEART BURST, collage OVERLAY (see-through, top band above the speaker's head, y ~ 235-590): a big tomato paper heart slams in with an elastic
 // overshoot, then 7 small paper hearts and stars (tomato, sun, pink, sky) pop out of it, fly sideways and up, and tumble away
-// fading out before they reach her. The heart is shaken off at `life`. Props: x (540), y (400), life, seed.
+// fading out before they reach the speaker. The heart is shaken off at `life`. Props: x (540), y (400), life, seed.
 export const meta = {duration: 3, live: true};
 export const defaults = {x: 540, y: 400};
 

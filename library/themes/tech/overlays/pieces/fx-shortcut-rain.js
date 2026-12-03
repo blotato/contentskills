@@ -1,6 +1,6 @@
 import {C, F, stage, glass, label, span, glide, hash, clamp} from '../../kit.js';
 
-// Keyboard keys rain down the two sides of the frame (never through her face): glass keycaps that tumble as they fall under gravity
+// Keyboard keys rain down the two sides of the frame (never through the speaker's face): glass keycaps that tumble as they fall under gravity
 // and fade out near the bottom of the safe zone. Props: keys (the legends), count.
 export const meta = {duration: 3.8, live: true};
 export const defaults = {keys: ['K', 'J', 'Z', '⌘', '⇧', 'S', 'A', 'E', '⌃', 'V'], count: 16};

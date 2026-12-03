@@ -2,7 +2,7 @@ import {stage} from '../../kit.js';
 import {C, hash, paperDefs, frame, FPS, stick} from './_fx.js';
 
 // CONFETTI, collage (OVERLAY, see-through): 24 cut paper confetti scraps (rectangles, triangles, discs, strips) in the brand colours burst up
-// from the top band, flutter and fall in 12 fps steps, and fade out before they reach her head (they never go below y ~560).
+// from the top band, flutter and fall in 12 fps steps, and fade out before they reach the speaker's head (they never go below y ~560).
 // Fully deterministic (hash). Props: count (18-30), life (s), seed, y (burst height, default 290).
 export const meta = {duration: 3, live: true};
 export const defaults = {count: 24, seed: 3, y: 330};

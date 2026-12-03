@@ -58,25 +58,46 @@ def timed_effects(image, index, layer):
     return image
 
 
-TWO_TONE = np.array([255, 0, 255], np.float32)      # BGR of #FF00FF: a piece's marker for "two-tone text" (forest-editorial kit.twoToneInk)
-GREEN_BGR, CREAM_BGR = (39, 50, 22), (223, 235, 239)
-TWO_TONE_GOLD = np.array([0, 255, 255], np.float32)      # BGR of #FFFF00: gold text. Over a bright picture it turns dark gold (readable), over a dark one gold
-GOLD_DARK_BGR, GOLD_BGR = (31, 109, 138), (92, 168, 193)
+def two_tone_rules(theme_dirs):
+    """Two-tone text is a theme's own choice, named in its theme.json:
+      "twoTone": {"ink": {"marker": "#FF00FF", "bright": "ink", "dark": "surface"}, ...}
+    A piece draws that text in the marker colour (a flag colour nothing else in the theme uses). When the graphics are laid on the
+    picture, every marker pixel becomes `bright` where the picture behind it is bright and `dark` where it is dark (a hard threshold,
+    not a blend), so a big title stays readable across a pale wall and a dark jumper. A colour is a hex or the name of one of the
+    theme's "colors". A theme without "twoTone" has no rules, and its graphics are never looked at."""
+    rules, seen = [], set()
+    for folder in theme_dirs:      # the storyboard's own theme first: it wins a marker an accent theme also uses
+        file = Path(folder) / 'theme.json' if folder else None
+        theme = json.loads(file.read_text(encoding='utf-8')) if file and file.exists() else {}
+        colours, aliases = theme.get('colors', {}), theme.get('aliases', {})
+        def bgr(value): value = colours.get(aliases.get(value, value), value); return tuple(int(value[i:i + 2], 16) for i in (5, 3, 1))
+        for rule in theme.get('twoTone', {}).values():
+            marker = bgr(rule['marker'])
+            if marker in seen: continue
+            seen.add(marker)
+            low, high = (np.clip(np.array(marker) + d, 0, 255).astype(np.uint8) for d in (-39, 39))
+            rules.append((low, high, bgr(rule['bright']), bgr(rule['dark'])))
+    return rules
+
+TWO_TONE = two_tone_rules([plan.get('themeDir'), *plan.get('accentThemeDirs', [])])
 
 def two_tone(layer, image):
-    """Opt-in, only where a graphic used the marker colour: those pixels turn green over a bright picture (luma > .5) and cream over a dark one
-    (a hard threshold, not a blend), so big titles stay readable across a bright wall and a dark one. Other layers are returned unchanged."""
-    if layer is None: return layer
-    hit = np.abs(layer[:, :, :3].astype(np.float32) - TWO_TONE).max(axis=2) < 40
-    if layer.shape[2] == 4: hit &= layer[:, :, 3] > 0
-    if not hit.any() and not (np.abs(layer[:, :, :3].astype(np.float32) - TWO_TONE_GOLD).max(axis=2) < 40).any(): return layer
-    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.shape[:2] == layer.shape[:2] else cv2.resize(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), (layer.shape[1], layer.shape[0]))
-    out = layer.copy(); bright = gray > 127
-    out[hit & bright, :3] = GREEN_BGR; out[hit & ~bright, :3] = CREAM_BGR
-    gold = np.abs(layer[:, :, :3].astype(np.float32) - TWO_TONE_GOLD).max(axis=2) < 40
-    if layer.shape[2] == 4: gold &= layer[:, :, 3] > 0
-    out[gold & bright, :3] = GOLD_DARK_BGR; out[gold & ~bright, :3] = GOLD_BGR
-    return out
+    """Recolour a graphics frame's two-tone marker pixels against the picture it is about to be laid on (two_tone_rules).
+    A frame without marker pixels is returned as it is."""
+    if layer is None or not TWO_TONE: return layer
+    out = bright = None
+    colour = cv2.cvtColor(layer, cv2.COLOR_BGRA2BGR) if layer.shape[2] == 4 else layer      # one packed copy: the search below runs on it once per rule
+    for low, high, over_bright, over_dark in TWO_TONE:
+        hit = cv2.inRange(colour, low, high)
+        if not cv2.countNonZero(hit): continue
+        hit = hit > 0
+        if layer.shape[2] == 4: hit &= layer[:, :, 3] > 0
+        if out is None:
+            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+            if gray.shape != hit.shape: gray = cv2.resize(gray, (hit.shape[1], hit.shape[0]))
+            out, bright = layer.copy(), gray > 127
+        out[hit & bright, :3] = over_bright; out[hit & ~bright, :3] = over_dark
+    return layer if out is None else out
 
 def over(image, layer):
     """Lay a graphics frame (BGR, or BGRA with see-through parts) on the picture."""

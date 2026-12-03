@@ -1,6 +1,6 @@
 import {C, F, stage, unit, label, fx, span, glide, snap, settle, up, measure} from '../../kit.js';
 
-// A checklist card under her chin; each line is ticked off in turn (circle fills, tick draws, the line strikes and dims).
+// A checklist card under the speaker's chin; each line is ticked off in turn (circle fills, tick draws, the line strikes and dims).
 // The card and everything on it spring in and out as one unit. Props: title, items (up to 4 strings), y (card top).
 export const meta = {duration: 4.2, live: true};
 export const defaults = {title: 'TO DO', items: ['Cut the dead air', 'Add the captions', 'Grade the colour'], y: 1060};

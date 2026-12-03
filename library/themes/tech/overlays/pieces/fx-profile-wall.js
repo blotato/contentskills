@@ -1,6 +1,6 @@
 import {C, F, stage, unit, photo, label, mono, chip, fx, up, span, snap, glide, spring, hash, count} from '../../kit.js';
 
-// Her profile grid fills the wall above and below her head: rounded glass tiles with a play glyph and a view count spring in one by one
+// The speaker's profile grid fills the wall above and below the speaker's head: rounded glass tiles with a play glyph and a view count spring in one by one
 // while a counter card ticks up between the two rows. Props: value, label, views (array of tile view counts), images (optional urls), seed.
 export const meta = {duration: 4, live: true};
 export const defaults = {value: '100,000', label: 'FOLLOWERS', views: ['10K', '20K', '30K', '40K', '50K', '60K', '70K', '80K'], images: [], seed: 4};

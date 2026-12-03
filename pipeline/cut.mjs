@@ -13,10 +13,10 @@
 //   words.json      word timings on the new timeline
 //   edl.json        the edit decision list: kept segments (source in/out -> new time), what was removed and why, loudness before/after
 // Then:  npm run footage <project> projects/<project>/edit/clean.mp4 projects/<project>/edit/words.json
-import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join, relative, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {root} from './check.mjs';
 import {effectsPython, transcribePython, transcribeModels} from './tools.mjs';
 import {houseLufs} from './settings.mjs';

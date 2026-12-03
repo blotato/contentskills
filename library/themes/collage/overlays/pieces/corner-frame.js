@@ -2,7 +2,7 @@ import {rig, pose, place, boil, sheet, t, C, F, text, measure, frame, spring, pu
 
 // CORNER FRAME, collage OVERLAY (see-through): four kraft photo-corner mounts, as if the video were a snapshot stuck in an album, snap onto the corners of
 // a frame (default x 60-1020, y 232-1150, above the app's button column), one after another (2 frames apart, hard overshoot, each from its own corner).
-// Only the corners are drawn, so the middle (her face) stays clear. Optional torn caps labels beside the top-left and bottom-left corners.
+// Only the corners are drawn, so the middle (the speaker's face) stays clear. Optional torn caps labels beside the top-left and bottom-left corners.
 // Props: labels ["TAKE 01", "RAW, NO FILTER"], x0, y0, x1, y1, leg (130), life, seed.
 export const meta = {duration: 3.6, live: true};
 export const defaults = {labels: ['TAKE 01', ''], x0: 60, y0: 232, x1: 1020, y1: 1150, leg: 130};

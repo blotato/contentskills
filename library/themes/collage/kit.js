@@ -34,7 +34,7 @@
 //   stone  #D5DBD5  the wall, mid                        ink on stone 12.7 · wine on stone 7.1
 //   fog    #C3C8C1  the wall in shade                    (rules and tints on paper; fog on ink 10.5)
 //   ink    #26101A  the jacket's dark squares            paper on ink 15.6 · blush on ink 8.6 · clay on ink 6.6
-//   umber  #4B3933  her hair                             umber on paper 9.5  (secondary text on paper)
+//   umber  #4B3933  the speaker's hair                             umber on paper 9.5  (secondary text on paper)
 //   mute   #6E625E  hair/skin shadow, greyed             mute on paper 5.1   (small labels on paper)
 //   wine   #7A2137  the jacket's red                     paper on wine 8.7 · blush on wine 4.8 (large type only)
 //   crimson #A70A3E the bright knit top                  paper on crimson 7.0 (the one hot accent; use once per frame)

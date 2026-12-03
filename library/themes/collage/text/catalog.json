@@ -1,8 +1,8 @@
 {
   "id": "text",
   "title": "Text animations",
-  "summary": "Title cards and text overlays as pages of a magazine: condensed serif headlines in sentence case that rise from behind hairlines, ONE word in accent italic, Didone mastheads and numerals, small tracked capitals, mono folios, running heads and feet, on paper, stone, blush, ink or wine grounds taken from the footage.",
-  "usage": "Title cards fill the frame (square to 9:16): {\"background\": {\"piece\": \"text/headline-slam\", \"props\": {\"lines\": [\"The quiet\", \"*edit*\"]}}} or a footage \"cutaway\". Write text in sentence case and mark the one accent word *like this*; text in capitals from another theme is set in sentence case. `field`: paper (default), stone, blush, ink, wine. `labels` are the running head [left, right] and foot [left, right]. Title cards hold their last state unless given `life`. Overlays are see-through, in 1080x1920 frame pixels, and keep to the app-safe zone (x 70-1010, y 250-1440) and off the face by default: {\"piece\": \"text/keyword-slam\", \"start\": 1.2, \"end\": 3.4, \"props\": {\"word\": \"Effortless\", \"y\": 290}}; they leave before `life` ends. Type on footage sits on a soft paper veil or a card (ground: paper|ink|none). Props match the other themes so storyboards can switch. Kit: library/themes/editorial/kit.js (text helpers: text/pieces/_local.js).",
+  "summary": "Title cards and text overlays in cut paper: every letter its own ransom-note scrap (a different paper, typeface, size and tilt) on torn paper with tape, hand-drawn circles and arrows. Everything slams in on a stepped 12 fps clock with an elastic overshoot, then boils like stop-motion.",
+  "usage": "Title cards fill the frame (square to 9:16): {\"background\": {\"piece\": \"text/collage-title\", \"props\": {\"lines\": [\"Make\", \"it *loud*\"]}}} or a footage \"cutaway\". Mark the one accent word *like this*. Overlays are see-through, in 1080x1920 frame pixels, and keep off the face by default: {\"piece\": \"text/collage-keyword\", \"start\": 1.2, \"end\": 3.4, \"props\": {\"word\": \"Effortless\", \"y\": 330}}; they leave before `life` ends. Kit: library/themes/collage/kit.js (text helpers: text/pieces/_collage.js and _fx.js).",
   "groups": [
     "Title cards",
     "Overlays"
@@ -45,7 +45,7 @@
       "name": "Collage lower third",
       "group": "Overlays",
       "piece": "text/collage-lower",
-      "description": "Name strip that shoots in with overshoot: ransom-note name on kraft, role scrap under it. Sits under her chin (y 1425). Props: name, role, y, life."
+      "description": "Name strip that shoots in with overshoot: ransom-note name on kraft, role scrap under it. Sits under the speaker's chin (y 1425). Props: name, role, y, life."
     },
     {
       "id": "collage-strike",
@@ -223,7 +223,7 @@
       "name": "Collage Comment card",
       "group": "Collage social and app",
       "piece": "text/collage-comment",
-      "description": "A torn paper comment card with a pink avatar scrap, the name and the comment in ransom-note letters, tomato heart and tape; slaps in with overshoot. Overlay in the band above her head. Props: name, comment, x, y, life."
+      "description": "A torn paper comment card with a pink avatar scrap, the name and the comment in ransom-note letters, tomato heart and tape; slaps in with overshoot. Overlay in the band above the speaker's head. Props: name, comment, x, y, life."
     },
     {
       "id": "collage-follow",
@@ -303,14 +303,14 @@
       "name": "Collage Marquee",
       "group": "Collage decor and frames",
       "piece": "text/collage-marquee",
-      "description": "Kraft ribbon under her chin bounces in; ransom-note words separated by paper stars scroll left at steady speed. Props: words (array or a|b), y, speed, size, life, seed."
+      "description": "Kraft ribbon under the speaker's chin bounces in; ransom-note words separated by paper stars scroll left at steady speed. Props: words (array or a|b), y, speed, size, life, seed."
     },
     {
       "id": "collage-confetti",
       "name": "Collage Confetti",
       "group": "Collage decor and frames",
       "piece": "text/collage-confetti",
-      "description": "18-30 cut paper confetti scraps burst from the top band and flutter down in 12 fps steps, fading before her head. Props: count, y, life, seed."
+      "description": "18-30 cut paper confetti scraps burst from the top band and flutter down in 12 fps steps, fading before the speaker's head. Props: count, y, life, seed."
     },
     {
       "id": "collage-scribble",

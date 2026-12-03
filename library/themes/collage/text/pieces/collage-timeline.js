@@ -2,7 +2,7 @@ import {stage, measure, text} from '../../kit.js';
 import {C, F, sheet, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash, handArrow} from './_fx.js';
 import {grain} from './_collage.js';
 
-// TIMELINE, collage CUTAWAY (full frame, hides her): a hand-drawn dashed line runs down the table and 3-5 torn paper milestone cards pop onto it
+// TIMELINE, collage CUTAWAY (full frame, hides the speaker): a hand-drawn dashed line runs down the table and 3-5 torn paper milestone cards pop onto it
 // from a tomato dot, alternating left and right with an elastic overshoot; each card has a ransom-note year/word and a short label.
 // Props: items [{year, label}] (3-5), life, seed.
 export const meta = {duration: 4.4, live: true};

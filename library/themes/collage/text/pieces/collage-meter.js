@@ -2,7 +2,7 @@ import {stage, clamp} from '../../kit.js';
 import {C, F, sheet, tornPath, paperDefs, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, text} from './_fx.js';
 
 // PROGRESS METER, collage OVERLAY (top band, see-through): a kraft paper strip drops in with overshoot, a ransom-note label slams on it, and a torn
-// tomato bar fills a cream track, overshooting its value and settling, while a white tag at the bar tip counts up. Sits in the band above her head.
+// tomato bar fills a cream track, overshooting its value and settling, while a white tag at the bar tip counts up. Sits in the band above the speaker's head.
 // Props: label, value (0..max), max (100), suffix ('%'), x, y (centre of the strip), life, seed.
 export const meta = {duration: 3.4, live: true};
 export const defaults = {label: 'Progress', value: 72, max: 100, suffix: '%', x: 540, y: 410};

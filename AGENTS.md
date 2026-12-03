@@ -373,8 +373,9 @@ the storyboard uses. Themes keep their pieces; the style changes what they wear 
   Then look at `sheet.jpg` and `frames/` yourself and fill in `fonts` and `captions` (`npm run style -- fonts` lists the
   families bundled here). In `colors`, `accent` is the colour that pops, `ink` the dark surface, `paper` the light one.
   Take only general traits (colours, type feel, pace), never a reference's layouts, graphics or assets.
-- **The user's profile** is `style/profile.json` (`npm run style -- use <name>`). New footage projects get `"style": "profile"`;
-  `npm run style -- apply <project>` adds it to an existing one (and to its build-storyboard.py, if it has one).
+- **The user's profile** is `style/profile.json` (`npm run style -- use <name>`). A project wears it only when asked: `npm run footage … -- --style profile`
+  for a new one, `npm run style -- apply <project>` for an existing one (and its build-storyboard.py, if it has one). A style that sets colours
+  belongs to one theme (its `"theme"`); `npm run check` refuses it on any other, so two palettes never mix.
 - **Learn from the user's marks.** When a review mark shows a taste rather than a one-off fix ("too many graphics", "captions
   too big", "hate the blue"), change the profile (`npm run style -- set captions.size 5`) or record it
   (`npm run style -- learn "fewer graphics, two per section at most" --project <name>`). Read the profile's `prefs`,

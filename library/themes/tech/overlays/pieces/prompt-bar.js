@@ -1,6 +1,6 @@
 import {C, F, stage, unit, label, up, span, snap, glide} from '../../kit.js';
 
-// A chat prompt typing itself: one glass bar (a small mark, the typed text, a caret) sitting above her head. `text` types in white and
+// A chat prompt typing itself: one glass bar (a small mark, the typed text, a caret) sitting above the speaker's head. `text` types in white and
 // `keyword` follows in the accent; an optional round badge pops at the end. Whole bar is ONE unit. Overlay, top band only.
 // Props: text, keyword, badge, y, size.
 export const meta = {duration: 3, live: true};

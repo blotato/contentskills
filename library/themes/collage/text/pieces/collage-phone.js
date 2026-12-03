@@ -2,7 +2,7 @@ import {stage} from '../../kit.js';
 import {C, sheet, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash, tapeStrip} from './_fx.js';
 import {grain} from './_collage.js';
 
-// PHONE, collage CUTAWAY (full frame, hides her): a cut-paper phone, cream body, rounded black paper screen with a notch, four tape
+// PHONE, collage CUTAWAY (full frame, hides the speaker): a cut-paper phone, cream body, rounded black paper screen with a notch, four tape
 // corners and a dark media placeholder with a tomato play scrap (swap the placeholder for real media). It springs up from below with an
 // elastic overshoot and tilt wobble, the ransom-note label slams on above it. Shaken off at `life`.
 // Props: label, life, seed.

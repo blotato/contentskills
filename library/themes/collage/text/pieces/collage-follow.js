@@ -1,7 +1,7 @@
 import {stage} from '../../kit.js';
 import {C, sheet, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash, f1} from './_fx.js';
 
-// FOLLOW BUTTON, collage OVERLAY (see-through, top band above her head, y ~ 325-495): a torn tomato paper button spelling FOLLOW in
+// FOLLOW BUTTON, collage OVERLAY (see-through, top band above the speaker's head, y ~ 325-495): a torn tomato paper button spelling FOLLOW in
 // ransom-note scraps slams in with overshoot, a hand-drawn cursor arrow slides in, taps it (the button squashes for one frame, short ink
 // sparks fly) and it flips to a white FOLLOWING button with a sky-blue tick that springs out of the squash. Shaken off at `life`.
 // Props: word (FOLLOW), done (FOLLOWING), x (540), y (410), life, seed.

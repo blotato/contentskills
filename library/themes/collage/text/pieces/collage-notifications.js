@@ -1,7 +1,7 @@
 import {stage} from '../../kit.js';
 import {C, sheet, put, spring, frame, FPS, fall, planWord, makeWord, seedOf, hash} from './_fx.js';
 
-// NOTIFICATION STACK, collage OVERLAY (see-through, clear band above her head, y ~ 235-595): up to 3 torn paper notification cards drop
+// NOTIFICATION STACK, collage OVERLAY (see-through, clear band above the speaker's head, y ~ 235-595): up to 3 torn paper notification cards drop
 // in from above one after another (0.33 s apart, elastic overshoot and tilt wobble), each with a tomato dot that pops on and a short
 // ransom-note text. They pile up slightly crooked and are shaken off the table, one by one, at `life`.
 // Props: items [up to 3 short strings], x (540), y (centre of the stack, 415), life, seed.

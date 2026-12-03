@@ -50,7 +50,7 @@ try {
     const hasText = existsSync(join(themeDir, 'text/catalog.json'));
     writeFileSync(file, JSON.stringify({
       title: project, theme, captions, plan: 'plan.json',      // the visual plan comes first (AGENTS.md, "The visual plan"); check requires it
-      ...(existsSync(join(root, 'style/profile.json')) ? {style: 'profile'} : {}),      // their own look, when they have one (npm run style)
+      ...(styleFlag ? {style: styleFlag} : {}),      // their own look, only when asked for: a style with colours belongs to one theme
       footage: {file: 'footage.mp4', duration: faces.duration},
       zooms: [], effects: [], transitions: [],
       overlays: hasText ? [{piece: 'text/corner-labels', start: 0, end: faces.duration}, {piece: 'text/keyword-slam', start: .3, end: Math.min(faces.duration, 2.3)}] : [],

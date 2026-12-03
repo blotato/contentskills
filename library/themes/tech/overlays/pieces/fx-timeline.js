@@ -1,6 +1,6 @@
 import {C, F, stage, unit, chip, label, mono, fx, hash, pad, up, span, snap, glide, clamp, settle} from '../../kit.js';
 
-// A glass editing timeline sits under her chin: three tracks of rounded clips draw in, a glowing playhead sweeps them while a REC chip
+// A glass editing timeline sits under the speaker's chin: three tracks of rounded clips draw in, a glowing playhead sweeps them while a REC chip
 // and a running timecode tick at the top. One unit (card, clips, playhead) springs in and eases out. Props: title, rec, tracks (1-4), seed.
 export const meta = {duration: 4, live: true};
 export const defaults = {title: 'AUTO-EDIT', rec: 'REC', tracks: 3, seed: 5};

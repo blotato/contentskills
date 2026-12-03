@@ -1,10 +1,10 @@
 import {rig, pose, place, boil, t, taped, marker, tape, C, F, text, measure, frame, px} from './_ov.js';
 
-// NAME TAG, collage OVERLAY (see-through, UNDER her chin: default centre y 1385, card 170 tall, ends by y 1470): a white card held down by two strips of
+// NAME TAG, collage OVERLAY (see-through, UNDER the speaker's chin: default centre y 1385, card 170 tall, ends by y 1470): a white card held down by two strips of
 // tape slaps in from the left with an elastic overshoot; the name is set in black Fraunces, a sun-yellow marker swipe draws behind the role.
 // Props: name, role, x (card centre 330), y (1385), life, seed.
 export const meta = {duration: 3.4, live: true};
-export const defaults = {name: 'Sabrina Ramonov', role: 'founder of Blotato', x: 330, y: 1385};
+export const defaults = {name: '{me.name}', role: '{me.role}', x: 330, y: 1385};
 
 export function mount(el, props = defaults) {
   const {st, outF} = rig(el, props), name = String(props.name ?? defaults.name), role = String(props.role ?? defaults.role), seed = props.seed ?? 4;

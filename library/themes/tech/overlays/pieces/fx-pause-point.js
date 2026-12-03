@@ -1,7 +1,7 @@
 import {C, F, stage, chip, glass, label, fx, span, glide, snap, spring, up} from '../../kit.js';
 
 // Freeze and point: the frame dims a touch, corner brackets lock on, a PAUSED chip drops in, and a hand-drawn arrow from a glass
-// note circles in on the thing she is pointing at (a ring pulses there). Props: text (the note), tx, ty (the target), ny (note height).
+// note circles in on the thing the speaker is pointing at (a ring pulses there). Props: text (the note), tx, ty (the target), ny (note height).
 export const meta = {duration: 3.6, live: true};
 export const defaults = {text: 'LOOK HERE', tx: 800, ty: 1090, ny: 1300};
 

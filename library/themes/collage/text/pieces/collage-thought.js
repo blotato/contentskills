@@ -1,9 +1,9 @@
 import {stage, wrap, measure} from '../../kit.js';
 import {C, F, text, paperDefs, spring, frame, FPS, fall, hash, seedOf, f1} from './_fx.js';
 
-// THOUGHT BUBBLE, collage OVERLAY (top band): three small paper dots pop in one after another climbing up from above her head, then a cloud of paper
+// THOUGHT BUBBLE, collage OVERLAY (top band): three small paper dots pop in one after another climbing up from above the speaker's head, then a cloud of paper
 // bumps pops open with an elastic overshoot and a wobble, holding a short thought (up to 3 lines). Shaken off at life.
-// Props: thought, x, y (cloud centre, y 330-420), tx, ty (where the trail starts; default above her head, y <= 600), size (px >= 44), life (s), seed.
+// Props: thought, x, y (cloud centre, y 330-420), tx, ty (where the trail starts; default above the speaker's head, y <= 600), size (px >= 44), life (s), seed.
 export const meta = {duration: 3, live: true};
 export const defaults = {thought: 'hmm, what if...', x: 540, y: 380, size: 56};
 

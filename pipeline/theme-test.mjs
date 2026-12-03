@@ -5,8 +5,7 @@ import {fileURLToPath} from 'node:url';
 // 19 title-card pieces). It writes projects/trial-<theme>/storyboard.json from a plain script (one spoken line per
 // shot), runs `check`, and optionally `voice` (free local narration), `stills` (a frame of every candidate) and
 // `make` (needs approval; `--make` approves the TRIAL project itself, never anything else).
-// Reel looks (collage, newsprint, blueprint, notebook, phosphor, stickerbomb, papercut) have their own world
-// pieces and workflow (see their skills); this script skips them and says so.
+// Reel looks (collage) have their own world pieces and workflow (see their skills); this script skips them and says so.
 //
 // The script file is plain text: one line per shot, blank lines ignored. Default: a 5-line sample.
 import fs from 'node:fs'; import path from 'node:path'; import {spawnSync} from 'node:child_process';
@@ -38,13 +37,14 @@ function candidates(line, i, n, has) {
   return out.slice(0, 3);
 }
 
-function run(cmd, a) { const r = spawnSync(cmd, a, {cwd: here, encoding: 'utf8', shell: true, env: {...process.env, PYTHONUTF8: '1'}}); return r; }
+// npm is a .cmd file on Windows, which only starts through a shell; the theme names it is given are checked below, so nothing else reaches that shell.
+function run(cmd, a) { const r = spawnSync(cmd, a, {cwd: here, encoding: 'utf8', shell: process.platform === 'win32', env: {...process.env, PYTHONUTF8: '1'}}); return r; }
 // Shot videos have no person, so the theme's footage-oriented default caption can sit in the middle of the cards; these themes name one that sits low.
-const SHOT_CAPTIONS = {'merlot-editorial': 'column'};
+const SHOT_CAPTIONS = {editorial: 'column'};
 const rows = [];
 for (const t of themes) {
   const tdir = path.join(themesDir, t);
-  if (!fs.existsSync(tdir)) { rows.push([t, 'no such theme']); continue; }
+  if (!/^[a-z0-9-]+$/.test(t) || !fs.existsSync(tdir)) { rows.push([t, 'no such theme']); continue; }
   const textDir = path.join(tdir, 'text/pieces');
   const has = id => fs.existsSync(path.join(textDir, `${id}.js`));
   if (!has('headline-slam') || !(has('statement') || has('ring-statement'))) { rows.push([t, 'skipped: reel look (use its own skill)']); continue; }
@@ -62,5 +62,5 @@ for (const t of themes) {
   rows.push([t, steps.join(' · ')]);
 }
 console.log('\nTheme test results'); for (const [t, s] of rows) console.log(`  ${t.padEnd(18)} ${s}`);
-console.log(`\nStoryboards: http://localhost:4600/pipeline/storyboard/?project=trial-<theme>`);
+console.log(`\nStoryboards: npm run link trial-<theme>`);
 

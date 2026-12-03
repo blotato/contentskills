@@ -1,14 +1,14 @@
 """Element effects: six full-frame "command" looks, each a designed set of elements around the person. Original work.
 
-  coin_rain      the room goes dark gold; coins tumble past in three depths, the big ones in front of her edges
-  chat_bubbles   a messenger thread above her face: header, bubbles, typing dots, seen avatar
+  coin_rain      the room goes dark gold; coins tumble past in three depths, the big ones in front of the speaker's edges
+  chat_bubbles   a messenger thread above the speaker's face: header, bubbles, typing dots, seen avatar
   gold_type      a heavy gold 3D word drops in letter by letter with a shake, shine sweep and sparkles
-  idea_bulb      a light bulb switches on above her, rays burst out, the room warms up
-  heart_burst    hearts float up behind and in front of her on a wine-pink wash
+  idea_bulb      a light bulb switches on above the speaker, rays burst out, the room warms up
+  heart_burst    hearts float up behind and in front of the speaker on a wine-pink wash
   scribble_notes marker notes: highlighter swipe, handwritten headline, circle, arrow, stars, a hand-drawn heart
 
-Each replaces the background (a dimmed, blurred, tinted copy of the shot) and keeps her cut-out in front, so the elements
-sit around her and never on her face. They were built for the sabrina-commands showcase and live here so any video can use them.
+Each replaces the background (a dimmed, blurred, tinted copy of the shot) and keeps the speaker's cut-out in front, so the elements
+sit around the speaker and never on the speaker's face. They live here so any video can use them.
 
 Contract (same as signature.py): fn(img, progress, amount, frame, seed, props=None) -> img (BGR uint8, source never modified,
 deterministic, no state carried between frames). `props` is the storyboard effect entry's "props"; the pipeline adds `seconds`
@@ -26,7 +26,8 @@ from functools import lru_cache
 from pathlib import Path
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+try: from PIL import Image, ImageDraw, ImageFont
+except ModuleNotFoundError: Image = ImageDraw = ImageFont = None      # an effects environment from before Pillow was a requirement: every other effect still works, and these say what to run
 import lighting as _L
 
 HERE = Path(__file__).resolve().parent / 'element-fx'
@@ -147,7 +148,7 @@ class CoinRain:
 class ChatBubbles:
     """A messenger thread in dark mode: a header row (back, avatar with an online dot, name, "Active now", call and video),
     grey incoming bubbles beside the contact's small avatar, outgoing bubbles in a blue-to-violet gradient, a typing
-    indicator before the third message and a tiny "seen" avatar under the last one sent. The whole thread sits above her
+    indicator before the third message and a tiny "seen" avatar under the last one sent. The whole thread sits above the speaker
     face, between the same two side margins, inside the short-video safe area (x 75..945, from y 220)."""
     ACCENT, GRAY = (10, 124, 255, 255), (52, 53, 58, 255)
     SENT = ((150, 60, 250), (10, 124, 255))   # outgoing gradient, left to right
@@ -269,7 +270,7 @@ class ChatBubbles:
 
     def __call__(self, f, m, M2, t, dur):
         bg = cv2.GaussianBlur(f, (0, 0), 8) * .52 + hx('#0b0d14') * .48; out = over(bg * vign(.4), f, m)
-        out = out * (1 - .62 * np.clip((920 - yy) / 460, 0, 1)[..., None])     # shade under the thread, gone by her eyes
+        out = out * (1 - .62 * np.clip((920 - yy) / 460, 0, 1)[..., None])     # shade under the thread, gone by the speaker's eyes
         c, a = self.layer_for([0, 1, 2, 3], t); self.typing(c, a, t)
         paste_tile(c, a, self.head, W / 2, self.HEAD + 44)
         _, _, h, mine, top, ti = self.items[3]
@@ -515,6 +516,7 @@ _OPTS = {'coin_rain': (), 'chat_bubbles': ('messages', 'name'), 'gold_type': ('w
 
 def _make(name):
     def fx(img, progress, amount, frame, seed, props=None):
+        if Image is None: raise SystemExit(f'The {name} effect draws with Pillow, which the effects environment on this computer does not have yet. Run: npm run setup')
         o = dict(props or {})
         dur = max(.05, float(o.get('seconds', 1.7))); t = progress * dur
         kw = {'label': str(o.get('label', ''))}

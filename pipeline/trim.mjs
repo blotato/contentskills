@@ -18,11 +18,11 @@
 // The CLI waits for sections being drawn or spliced (their frames are on the old timeline), then takes the render lock;
 // edit/.trimming tells a patch starting meanwhile to wait for it. Only the trimmed sections are busy (dashboard jobs).
 // The review page's trim buttons (cut a scene's start to the playhead, or the playhead to its end) call this through POST /api/projects/<name>/trim (dashboard/serve.mjs).
-import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {root} from './check.mjs';
 import {measureLoudness} from './cut.mjs';
 import {effectsPython} from './tools.mjs';

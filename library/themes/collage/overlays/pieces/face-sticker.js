@@ -1,6 +1,6 @@
 import {rig, pose, place, boil, disc, sheet, t, C, F, hash, frame, spring, put, measure, px} from './_ov.js';
 
-// FACE STICKER, collage OVERLAY (see-through, top band, default right of her head: centre 830, 410): an emoji-like die-cut sticker, a sun-yellow
+// FACE STICKER, collage OVERLAY (see-through, top band, default right of the speaker's head: centre 830, 410): an emoji-like die-cut sticker, a sun-yellow
 // disc with a white border and cut-out features drawn in ink and tomato (face: smile | wow | wink | love | cool), plus ink spark dashes that jitter
 // round it, slapped on with a hard overshoot and a tilt. An optional tomato word strip sticks across the bottom. Falls at life.
 // Props: face, word, x (830), y (410), r (110), life, seed.

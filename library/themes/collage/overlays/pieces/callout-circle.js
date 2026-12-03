@@ -2,7 +2,7 @@ import {rig, pose, place, boil, taped, handArrow, handCircle, C, F, text, wrap, 
 
 // CALLOUT, collage OVERLAY (see-through): a taped note ("look here") with a hand-drawn dashed tomato circle that draws itself round whatever `target`
 // points at and a dashed ink arrow from the note to it. The note drops in first (elastic), the arrow draws, then the circle; everything falls at life.
-// Default: note in the top band (centre 330, 340), target to the right of her head (centre 790, 560, ring 200x120). Keep target off her face.
+// Default: note in the top band (centre 330, 340), target to the right of the speaker's head (centre 790, 560, ring 200x120). Keep target off the speaker's face.
 // Props: text, note [x, y] (centre), target [x, y], size [w, h] (ring), w (note width 460), life, seed.
 export const meta = {duration: 3.6, live: true};
 export const defaults = {text: 'Look at this part', note: [330, 340], target: [790, 560], size: [200, 120], w: 460};
