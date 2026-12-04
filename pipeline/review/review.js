@@ -43,7 +43,7 @@ if (!project) await listProjects(); else await review(project).catch(error => { 
 // ---------- the list of projects ----------
 async function listProjects() {
   document.body.classList.add('listing');
-  const projects = await getJson('/api/projects');
+  const projects = await getJson('/api/projects?include=direct');
   $('title').textContent = 'Finished videos'; $('all-link').hidden = true; $('list').hidden = false;
   const fact = (text, cls) => h('span', {class: cls}, text);
   $('list').replaceChildren(
@@ -52,7 +52,7 @@ async function listProjects() {
     h('div', {class: 'grid'}, projects.sort((a, b) => (b.review?.open ?? 0) - (a.review?.open ?? 0) || Number(b.review?.video ?? 0) - Number(a.review?.video ?? 0) || a.name.localeCompare(b.name)).map(p => h('a', {class: 'project' + (p.review?.video ? '' : ' novideo'), href: `?project=${p.name}`},
       h('b', {}, p.title || p.name), h('span', {class: 'id'}, `projects/${p.name}/`),
       p.error ? h('span', {class: 'facts'}, fact('cannot read: ' + p.error)) : h('span', {class: 'facts'},
-        fact(p.footage ? `footage · ${p.duration.toFixed(1)}s` : `${p.shots} shots`), fact(p.review.video ? (p.review.versions > 1 ? `${p.review.versions} versions` : 'video ready') : 'no video yet'),
+        fact(p.direct ? 'Direct render' : p.footage ? `footage · ${p.duration.toFixed(1)}s` : `${p.shots} shots`), fact(p.review.video ? (p.review.versions > 1 ? `${p.review.versions} versions` : 'video ready') : 'no video yet'),
         p.review.open ? fact(`${p.review.open} to do`, 'todo') : p.review.marks ? fact(`${p.review.marks} marks, all done`) : null)))));
 }
 
@@ -60,7 +60,20 @@ async function listProjects() {
 async function review(name) {
   const base = `/projects/${name}/`, api = `/api/projects/${name}/`;
   const storyboard = await getJson(base + 'storyboard.json', true);
-  if (!storyboard) throw Error(`There is no project called “${name}” (no projects/${name}/storyboard.json).`);
+  if (!storyboard) {
+    const projects = await getJson('/api/projects?include=direct');
+    if (projects.some(p => p.name === name && p.direct)) {
+      const src = base + 'out/cut.mp4';
+      document.title = `Review · ${name}`;
+      $('title').textContent = name;
+      document.body.classList.add('listing');
+      $('list').hidden = false;
+      $('list').replaceChildren(h('video', {src, controls: true, playsinline: true, style: 'max-width:100%;max-height:75vh'}),
+        h('p', {}, h('a', {class: 'link', href: src, download: name + '.mp4'}, 'Download video')));
+      return;
+    }
+    throw Error(`There is no project called “${name}” (no projects/${name}/storyboard.json).`);
+  }
   const words = storyboard.footage ? (await getJson(base + 'words.json', true))?.words ?? [] : [];
   const edl = storyboard.footage ? await getJson(base + 'edit/edl.json', true) : null;      // the cut's pieces: trimming needs it
   const ROUND = edl?.trims?.length ?? 0;      // trims this page's timeline is after: sent with notes and cuts, so a trim since then moves them (pipeline/trim.mjs)

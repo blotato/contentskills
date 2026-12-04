@@ -362,18 +362,34 @@ function api(req, res, path) {
   if (req.method === 'GET' && path === '/api/settings') return sendJson(res, 200, readSettingsSafe());   // settings/defaults.json + settings/user.json
   if (req.method === 'GET' && path === '/api/projects') {
     const dir = join(root, 'projects');
-    const names = existsSync(dir) ? readdirSync(dir).filter(n => /^[a-z0-9-]+$/.test(n) && existsSync(join(dir, n, 'storyboard.json'))) : [];
-    return sendJson(res, 200, names.map(name => {
+    const names = existsSync(dir) ? readdirSync(dir).filter(n => /^[a-z0-9-]+$/.test(n)) : [];
+    const includeDirect = new URL(req.url, 'http://x').searchParams.get('include') === 'direct';
+    const projects = [];
+    for (const name of names) {
+      const folder = join(dir, name);
+      if (!existsSync(join(folder, 'storyboard.json'))) {
+        if (includeDirect && existsSync(join(folder, 'template.json'))) {
+          try {
+            const template = JSON.parse(readFileSync(join(folder, 'template.json'), 'utf8'));
+            if (template.kind === 'direct') {
+              const cut = statSync(join(folder, 'out', 'cut.mp4'));
+              if (cut.isFile()) projects.push({name, direct: true, modified: cut.mtimeMs, archived: existsSync(join(folder, 'archived.json')), review: {video: true, versions: 1}});
+            }
+          } catch { /* only list completed direct renders */ }
+        }
+        continue;
+      }
       try {
         const s = JSON.parse(readFileSync(join(dir, name, 'storyboard.json'), 'utf8')), modified = statSync(join(dir, name, 'storyboard.json')).mtimeMs, video = versions(name), marks = readReview(root, name).marks;
         const archived = existsSync(join(dir, name, 'archived.json'));      // tests and theme trials: folded away in My videos
         const jobs = Object.values(readJobs(name)), review = {agent: agentOf(name).name, video: video.some(v => v.file === 'cut.mp4'), versions: video.length, marks: marks.length, open: marks.filter(m => m.status !== 'done').length, final: finalOf(name)?.finished ?? null,
           working: jobs.filter(j => j.state !== 'done' && j.state !== 'failed').map(j => ({section: j.section, state: j.state})), failed: jobs.filter(j => j.state === 'failed').length};
-        if (s.footage) return {name, title: s.title, modified, archived, footage: true, duration: s.footage.duration, graphics: (s.overlays ?? []).length, shots: 0, usable: 0, review};
-        return {name, title: s.title, modified, archived, shots: s.shots.length, usable: s.shots.filter(x => x.candidates?.some(c => c.status === 'usable')).length, review};
+        if (s.footage) projects.push({name, title: s.title, modified, archived, footage: true, duration: s.footage.duration, graphics: (s.overlays ?? []).length, shots: 0, usable: 0, review});
+        else projects.push({name, title: s.title, modified, archived, shots: s.shots.length, usable: s.shots.filter(x => x.candidates?.some(c => c.status === 'usable')).length, review});
       }
-      catch (error) { return {name, error: error.message}; }
-    }));
+      catch (error) { projects.push({name, error: error.message}); }
+    }
+    return sendJson(res, 200, projects);
   }
   // The review page: a project's marks (plain file, projects/<name>/review.json) and thumbnails of its finished video.
   const review = /^\/api\/projects\/([a-z0-9-]+)\/(review|review\/marks|review\/marks\/(m\d+)|review\/marks\/(m\d+)\/apply|review\/shots|review\/undo|thumbnails)$/.exec(path);
