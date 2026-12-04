@@ -391,7 +391,8 @@ function sameOrigin(req, port) {
 
 /** The page, with a policy that runs only its own script: inline handlers and injected scripts are refused by the browser. */
 function serveStudioPage(res) {
-  const html = fs.readFileSync(STUDIO_UI_PATH, "utf8");
+  // Match the HTML parser's newline normalization before hashing inline scripts.
+  const html = fs.readFileSync(STUDIO_UI_PATH, "utf8").replace(/\r\n?/g, "\n");
   const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
     .map((m) => `'sha256-${crypto.createHash("sha256").update(m[1], "utf8").digest("base64")}'`);
   res.writeHead(200, {
