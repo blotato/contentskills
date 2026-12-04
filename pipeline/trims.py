@@ -17,7 +17,23 @@ def mover(ranges):
         return round(t - shift, 3)
     return move
 
-def move_storyboard(sb, move):
+def move_storyboard(sb, move, word_trim=None):
+    if word_trim and word_trim['removed']:
+        removed = set(word_trim['removed'])
+        next_index, kept = {}, 0
+        for i in range(word_trim['count']):
+            next_index[i] = kept
+            if i not in removed: kept += 1
+        emphasis = sb.get('emphasis')
+        if isinstance(emphasis, list):
+            sb['emphasis'] = [next_index[i] for i in emphasis if i in next_index and i not in removed]
+        elif isinstance(emphasis, dict):
+            levels = {str(i): level for i, level in emphasis.items()}
+            sb['emphasis'] = {str(next_index[i]): levels[str(i)] for i in next_index
+                              if i not in removed and str(i) in levels}
+        if 'captionBreaks' in sb:
+            sb['captionBreaks'] = list(dict.fromkeys(next_index[i] for i in sb['captionBreaks']
+                                                    if i in next_index and next_index[i] < kept))
     span = lambda x: {**x, 'start': move(x['start']), 'end': move(x['end'])}
     for k in ('overlays', 'captionTrack', 'zooms'):
         if k in sb: sb[k] = [y for y in map(span, sb[k]) if y['end'] - y['start'] > .05]
@@ -38,5 +54,8 @@ def move_storyboard(sb, move):
 def apply_trims(sb, project_dir):
     path = os.path.join(project_dir, 'edit', 'trims.json')
     if not os.path.exists(path): return sb
-    for ranges in json.load(open(path))['rounds']: sb = move_storyboard(sb, mover(ranges))
+    with open(path) as f: history = json.load(f)
+    word_trims = history.get('wordTrims', {})
+    for i, ranges in enumerate(history['rounds']):
+        sb = move_storyboard(sb, mover(ranges), word_trims.get(str(i)))
     return sb
