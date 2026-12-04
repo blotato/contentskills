@@ -6,16 +6,16 @@ import {join} from 'node:path';
 const FONT = 'library/ui/claude/fonts/files/InterTight-Variable.ttf';
 const esc = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\u2019").replace(/:/g, '\\:').replace(/%/g, '\\%');
 
-export default async function build({spec, resolve, dir, root, run}) {
+export default async function build({spec, resolve, dir, run}) {
   const videos = spec.videos ?? [];
   if (videos.length < 2 || videos.length > 4) throw Error('The spec needs "videos": 2 to 4 entries [{file, label}]');
   const files = videos.map((v, i) => { const f = resolve(v.file); if (!existsSync(f)) throw Error(`Video ${i + 1} not found: ${f}`); return f; });
   const h = Math.round(Number(spec.height ?? 960) / 2) * 2, w = Math.round(h * 9 / 16 / 2) * 2, gap = Number(spec.gap ?? 0), audio = Number(spec.audio ?? 1);
-  const font = join(root, FONT), size = Math.round(h / 20);
+  const size = Math.round(h / 20);
   const chains = files.map((_, i) => {
     let c = `[${i}:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},setsar=1,fps=30`;
     if (spec.labels !== false && videos[i].label)
-      c += `,drawtext=fontfile='${font}':text='${esc(videos[i].label)}':x=${Math.round(size * .8)}:y=${Math.round(size * .8)}:fontsize=${size}:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=${Math.round(size * .4)}`;
+      c += `,drawtext=fontfile='${FONT}':text='${esc(videos[i].label)}':x=${Math.round(size * .8)}:y=${Math.round(size * .8)}:fontsize=${size}:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=${Math.round(size * .4)}`;
     if (gap && i < files.length - 1) c += `,pad=${w + gap}:${h}:0:0:color=black`;
     return c + `[v${i}]`;
   });
