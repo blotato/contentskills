@@ -7,7 +7,7 @@
   const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'now' : m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
   try {
-    const projects = (await (await fetch('/api/projects')).json()).filter(p => !p.error).sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0));
+    const projects = (await (await fetch('/api/projects?include=direct')).json()).filter(p => !p.error).sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0));
     const row = p => {
       const ready = p.review?.video, open = p.review?.open ?? 0, final = Boolean(p.review?.final) && !open;
       const where = ready ? `/pipeline/review/?project=${p.name}` : `/pipeline/storyboard/?project=${p.name}`;
