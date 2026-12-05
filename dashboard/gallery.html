@@ -59,7 +59,7 @@ for (const section of sections) {
     video.addEventListener('click', () => { video.muted = false; video.controls = true; video.play(); video.requestFullscreen?.().catch(() => {}); });
     grid.append(h('div', {class: 'reel'}, video, h('div', {class: 'info'}, h('b', {}, item.title), item.description ? h('span', {}, item.description) : null, h('span', {}, h('code', {}, item.seconds + ' s')))));
   }
-  document.getElementById('sections').append(h('section', {id: section.id}, h('h2', {}, section.title, h('span', {class: 'made'}, 'MADE WITH ' + section.made)), h('p', {class: 'summary'}, section.summary), grid));
+  document.getElementById('sections').append(h('section', {id: section.id}, h('h2', {}, section.title, section.made ? h('span', {class: 'made'}, 'MADE WITH ' + section.made) : null), h('p', {class: 'summary'}, section.summary), grid));
 }
 document.getElementById('tally').textContent = `${count} finished videos in ${sections.length} sections.`;
 </script>
