@@ -41,7 +41,9 @@ const SECTIONS = OWN_ONLY ? ORDER : ORDER.includes('effects') ? ORDER.flatMap(id
 const catalogs = (await Promise.all(SECTIONS.map(id => json(`${dir(id)}/catalog.json`).catch(() => null)))).filter(Boolean);      // a section whose catalog is not installed is left out
 // Shared pieces (library/_shared/common) are worn by every theme: listed in the theme's section of the same name (marked
 // "shared"), or as their own section when the theme has none. A theme's own piece of the same name wins.
-const COMMON_CATS = ['overlays', 'd3', 'three'];
+// Only the categories library/_shared/common has: each one listed here is fetched on every load, so a missing one is a 404 in the console.
+// Add 'd3' or 'three' here when those shared folders exist.
+const COMMON_CATS = ['overlays'];
 for (const id of OWN_ONLY ? [] : COMMON_CATS) {
   const shared = await fetch(`/library/${COMMON}/${id}/catalog.json`).then(r => r.ok ? r.json() : null).catch(() => null);
   if (!shared?.items?.length) continue;
