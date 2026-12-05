@@ -3,7 +3,7 @@
 **Setup, first thing.** When the user says "setup", "set me up", "set up contentskills" or "setup blotato/contentskills":
 1. If this folder is not the repository yet, clone it: `git clone https://github.com/blotato/contentskills` and work inside it.
 2. Check Node 22+, FFmpeg and uv (`node --version`, `ffmpeg -version`, `uv --version`); install what is missing.
-3. Run `npm run setup` (about 2 GB of downloads; safe to run again). It also fetches the example and gallery videos,
+3. Run `npm run setup` (about 1.5 GB of downloads; safe to run again). It also fetches the example and gallery videos,
    so Git LFS does not need to be installed.
 4. Run `npm run link`, open the address it prints, and tell the user: "Ask me for a video whenever you're ready."
 The details, written for a user who has never used a terminal, are in "Set me up" below.
