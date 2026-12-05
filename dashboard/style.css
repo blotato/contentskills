@@ -41,6 +41,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .demos ol{margin-top:6px!important}
 .gallery-link{display:block;margin-top:10px;font-size:13px;font-weight:600;color:var(--accent);text-decoration:none}
 .gallery-link:hover{text-decoration:underline}
+/* the same three pages linked from every page: under the brand in a sidebar, at the start of a top bar */
+.pages{display:flex;flex-wrap:wrap;gap:0}
+.pages a{padding:5px 8px;border-radius:999px;color:var(--accent);font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.pages a:hover{background:var(--panel-2)}
+.pages a[aria-current=page]{background:var(--panel-2)}
+#sidebar .pages{margin:-6px -8px 0}
+header .pages{flex:none;margin-left:-8px}
 .lib-h{margin-top:6px!important;padding-top:14px;border-top:1px solid var(--line)}
 .foot{margin-top:auto}
 .foot .adv{display:inline-block;margin-top:8px}
