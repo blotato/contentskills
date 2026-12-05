@@ -34,6 +34,7 @@ section h2{font-weight:800;letter-spacing:-.03em}
 #nav a.active{background:var(--panel-2)}
 #nav a.active b{color:var(--accent)}
 .mine ol{gap:2px;margin:0 -10px}
+.mine li.empty{padding:0 10px}
 .mine a.vid{position:relative;display:block;border:0;background:transparent;border-radius:10px;padding:8px 28px 8px 10px;box-shadow:none}
 .mine a.vid:hover{background:var(--panel-2);box-shadow:none}
 .mine a.vid::after{content:'→';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--accent);font-weight:700;opacity:0;transition:opacity .15s}

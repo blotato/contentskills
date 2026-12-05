@@ -30,6 +30,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #sidebar h2{margin:0 0 8px;font:700 11px/1 "Dash Text";letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .mine ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .mine li.empty{color:var(--muted);font-size:13px}
+/* no videos yet: what to do, and the request to copy into the agent (dashboard/my-videos.js) */
+.mine li.empty.first{display:grid;gap:6px;padding:12px 14px;border-radius:12px;background:var(--panel-2);line-height:1.45}
+.mine li.empty.first b{color:var(--cream);font-size:14px;font-weight:700}
+.mine li.empty.first button{justify-self:start;padding:6px 14px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:12.5px;font-weight:700}
+.mine li.empty.first .agent-request{margin-top:0}
+.mine li.empty.first textarea{font:inherit;font-size:12.5px}
 .mine a.vid{display:block;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--cream);text-decoration:none}
 .mine a.vid:hover{border-color:var(--accent);box-shadow:0 0 14px color-mix(in srgb,var(--accent) 22%,transparent)}
 .mine a.vid b{display:block;font-size:14px;line-height:1.3;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
