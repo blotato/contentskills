@@ -338,7 +338,7 @@ function finish(project, file = 'cut.mp4') {
 }
 
 function api(req, res, path) {
-  if (path === '/api/whoami') return sendJson(res, 200, {app: 'contentskills', root});      // lets `npm run link` tell this server from another on the same port
+  if (path === '/api/whoami') return sendJson(res, 200, {app: 'contentskills', root, agent: agentOf(null).name ?? null});      // lets `npm run link` tell this server from another on the same port; the agent that last ran it, for "Make your first video"
   const fin = /^\/api\/projects\/([a-z0-9-]+)\/final$/.exec(path);
   if (fin) {
     const [, project] = fin;
