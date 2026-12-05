@@ -163,6 +163,11 @@ Set `CONTENTSKILLS_SETTINGS=/path/to/file.json` to use a different settings file
 - Use the Claude desktop app's **Code** tab, as above.
 - If "Set me up" can't install a tool on its own, install [Homebrew](https://brew.sh) first, then open **Terminal** and run:
   `brew install node ffmpeg uv`, then close and reopen the Claude app and say **Set me up** again.
+- **Intel Macs:** Homebrew stopped building packages for Intel Macs in September 2026 and drops them in 2027
+  ([support tiers](https://docs.brew.sh/Support-Tiers)), so skip it. Install Node with the macOS installer from
+  [nodejs.org](https://nodejs.org), uv with `curl -LsSf https://astral.sh/uv/install.sh | sh`, and FFmpeg as a static build
+  for Intel (linked from [ffmpeg.org/download](https://ffmpeg.org/download.html#build-mac)), copied into a folder on your PATH.
+  Not sure which Mac you have? `uname -m` prints `x86_64` on Intel and `arm64` on Apple silicon.
 - Check that `node --version` prints 22 or newer.
 
 **Linux**
