@@ -23,8 +23,11 @@ one up when the user asks for ContentSkills.
    and run `npm run setup:lite` instead (about 1 GB in all). It has everything for faceless videos from a topic or script in the built-in voice; it
    leaves out the gallery and example videos (`npm run setup -- --media` adds them) and the tools for editing their own
    clips or narrating with their own recording (a plain `npm run setup` adds them). Tell the user that in one line.
-4. Run `npm run link` and open the address it prints: that is the dashboard.
-5. Tell the user to open Claude Code in that folder for video work, and that they can now say things like
+4. Make it theirs: if `settings/user.json` does not exist, ask for their name, their social handle and (optionally) what
+   they do, and write them there (`settings/user.example.json` is the template; `AGENTS.md`, "The user's settings").
+   Never guess these.
+5. Run `npm run link` and open the address it prints: that is the dashboard.
+6. Tell the user to open Claude Code in that folder for video work, and that they can now say things like
    "make a faceless video about …" or "edit this video".
 
 The folder's `AGENTS.md` has the full instructions; read it before making a video.
