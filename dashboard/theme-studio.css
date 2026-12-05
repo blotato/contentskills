@@ -1,7 +1,8 @@
 /* Soft Studio: the user-facing look (dashboard, storyboard, review, gallery).
    Light and calm, white surfaces lifted by soft shadows instead of outlines, one warm sunset gradient for what matters
    (the main button, progress, the active scene). Loaded after each page's own stylesheet; it only re-dresses them.
-   The draft player (what video frames are drawn from) does not load it. Remove the <link> to go back to blacklight. */
+   The draft player (what video frames are drawn from) does not load it. Remove the <link> to go back to blacklight.
+   Dark is the same layout with the colours below swapped (:root[data-look="dark"], set by dashboard/look.js). */
 @font-face{font-family:"Dash Head";src:url(/library/themes/modern/fonts/files/InterTight-Variable.ttf);font-weight:100 900}
 
 :root{
@@ -18,6 +19,19 @@
   --ok:#16A34A;--working:#B45309;--working-dot:#F59E0B;--failed:#DC2626;--good-hover:#FFE4DC;
   --ok-bg:#DCFCE7;--ok-ink:#15803D;--todo-bg:#FCE7F3;--todo-ink:#BE185D;--wait-bg:#FFEDE6;--wait-ink:#C2410C;--run-bg:#E0E7FF;--run-ink:#4338CA;
   --note-bg:#FDF2F8;--note-ink:#9D174D;--reply-bg:#FFF4EF;--reply-line:#FFD6C9;--tick:#D9D6CF;--tick-minor:#E7E4DE;
+}
+:root[data-look="dark"]{
+  color-scheme:dark;
+  --ink:#121214;--navy:#18181B;--panel:#1C1C20;--panel-2:#26262B;--line:#2E2E34;
+  --cream:#F4F4F5;--muted:#A1A1AA;
+  --accent:#FF5F6D;--coral:#FF5F6D;--cyan:#FF5F6D;--accent-ink:#FFFFFF;
+  --yellow:#F5A524;--pink:#F472B6;--danger:#FB7185;--blue:#7C8CFF;--violet:#A78BFA;
+  --shadow:0 1px 2px rgba(0,0,0,.30),0 4px 16px rgba(0,0,0,.35);
+  --shadow-lift:0 2px 4px rgba(0,0,0,.35),0 12px 32px rgba(0,0,0,.50);
+  --surface:#18181B;--inverse:#18181B;--media:#232328;--stripe:#2A2A30;--ink-2:#D4D4D8;--select:#7A2E3A;--focus:#FF8A7A;
+  --ok:#22C55E;--working:#F59E0B;--working-dot:#F59E0B;--failed:#F87171;--good-hover:#3A2228;
+  --ok-bg:#14301F;--ok-ink:#4ADE80;--todo-bg:#3A1830;--todo-ink:#F9A8D4;--wait-bg:#3A2216;--wait-ink:#FDBA74;--run-bg:#1E2348;--run-ink:#A5B4FC;
+  --note-bg:#33162A;--note-ink:#F9A8D4;--reply-bg:#2E211C;--reply-line:#5A3A30;--tick:#3F3F46;--tick-minor:#2E2E34;
 }
 body{background:var(--ink);color:var(--cream);font-feature-settings:"ss01","cv11";-webkit-font-smoothing:antialiased}
 ::selection{background:var(--select)}
