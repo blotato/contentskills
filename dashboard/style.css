@@ -143,3 +143,8 @@ button.primary:disabled{box-shadow:none}
 .agent-request > div{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
 .agent-request a{color:var(--accent);text-decoration:underline}
 .agent-request textarea{width:100%;resize:vertical;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--ink);color:var(--cream)}
+/* the light / dark switch (dashboard/look.js): at the end of a page's top bar, or in the top-right corner */
+.look-toggle{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--cream);font-size:16px;line-height:1}
+.look-toggle:hover{border-color:var(--accent)}
+header.bar .look-toggle,header#bar .look-toggle{margin-left:auto}
+.look-toggle.floating{position:fixed;top:18px;right:22px;z-index:20}
