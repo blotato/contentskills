@@ -51,6 +51,7 @@ section h2{font-weight:800;letter-spacing:-.03em}
 .mine-foot{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:13px;font-weight:650}
 .mine-foot a,.mine-foot .see-all,.mine-foot .gallery-link{margin:0;display:inline;font-size:13px;font-weight:650;color:var(--accent);text-decoration:none}
 .mine-foot a:hover{text-decoration:underline}
+.mine-foot [hidden]{display:none}
 .mine-foot .see-all:not([hidden])+.gallery-link::before{content:'·';margin-right:14px;color:var(--muted)}
 .lib-h{border-top:1px solid var(--line)}
 
