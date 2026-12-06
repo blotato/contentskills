@@ -25,6 +25,9 @@ It runs on their own computer, in one window: no Docker, no account, nothing to 
    `winget install OpenJS.NodeJS.LTS Gyan.FFmpeg astral-sh.uv`; Linux `apt install ffmpeg`, Node from nodejs.org,
    uv from `curl -LsSf https://astral.sh/uv/install.sh | sh`. `npm run setup` checks them again and prints the exact
    line for anything still missing.
+   - On an Intel Mac (`uname -m` prints `x86_64`), do not install Homebrew: it no longer builds packages for Intel. Use
+     Node's macOS installer (or its official tarball), uv from the same `curl` line as Linux, and a static Intel
+     FFmpeg build (linked from ffmpeg.org) in a folder on PATH, such as `~/.local/bin`.
 3. **Run `npm run setup`.** It is safe to run again and skips what is done. The first run downloads about 2.5 GB (the
    voice, the transcriber and the browser the videos are drawn with) and takes a while: tell the user it will, and that
    nothing is needed from them meanwhile. **Lite** (they say "lite", "small", or are short on disk space):
