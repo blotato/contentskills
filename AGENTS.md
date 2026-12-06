@@ -21,7 +21,10 @@ It runs on their own computer, in one window: no Docker, no account, nothing to 
 1. **Find the folder.** If the current folder is this repository (it has this file and `packages/local`), use it.
    Otherwise clone it where the user keeps their projects and work there.
 2. **Check the three tools**: `node --version` (22 or newer), `ffmpeg -version`, `uv --version`. Install what is missing
-   with the system's package manager, after asking: macOS `brew install node ffmpeg uv`; Windows
+   after asking. On Intel Macs, use the Intel-compatible macOS installer from nodejs.org (22 or newer), uv's standalone
+   installer (the same as on Linux below), and the static Intel builds of both ffmpeg and ffprobe listed by ffmpeg.org.
+   Put both executables in a folder on PATH. About This Mac identifies Intel under Processor and Apple silicon under Chip.
+   On Apple silicon use `brew install node ffmpeg uv`; Windows
    `winget install OpenJS.NodeJS.LTS Gyan.FFmpeg astral-sh.uv`; Linux `apt install ffmpeg`, Node from nodejs.org,
    uv from `curl -LsSf https://astral.sh/uv/install.sh | sh`. `npm run setup` checks them again and prints the exact
    line for anything still missing.
