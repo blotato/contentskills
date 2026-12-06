@@ -1,0 +1,13 @@
+# Phosphor rules
+
+Source of truth: `theme.json`. `kit.js`, captions, Lottie and python effects read it. Never write a hex or a font name in a piece: use `C.<role>` / `F.<role>`.
+Colour roles: paper, stone, fog, ink, umber, mute, wine, crimson, blush, clay, rule, maroon, card, night, night2.
+Font roles: head = "Archivo", italic = "Instrument Serif Italic", serif = "Bodoni Moda", sans = "Archivo", grot = "Archivo", mono = "DM Mono".
+
+- Near-black ground, one acid-lime accent. Mono readouts, outline line art, thin frames, flicker-in.
+- The accent marks one thing per beat; everything else is paper-white type or grey line.
+- Picture pieces draw their own signal art when no image is given; keep that, never leave a flat panel.
+- Overlays on a presenter never cover the face; anything bigger is a cutaway.
+- Sample data is labelled illustrative. No invented facts.
+
+Prompt-to-video workflow: `.claude/skills/phosphor/SKILL.md`.
