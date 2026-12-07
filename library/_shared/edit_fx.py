@@ -8,6 +8,15 @@
   giant_city       she towers over a miniature night city; the tower windows spell a word
   schedule_week    her clips land in a week calendar and nine platform badges get their checks (Blotato)
 
+3D ones (edit3d.py, one file each in edit-fx/3d/: real three.js objects in front of and behind her, with shadows on both):
+  claw_machine     the shot becomes a claw machine full of capsules; the claw grabs her head, lifts her, then slips
+  foil_inflate     limp foil balloon letters fill with air, pop to full size, then foil confetti
+  gift_unbox       a wrapped gift hops on a desk; the lid flies off, she springs out and the letters spin
+  glass_shatter    a thick glass plate cracks in front of her, bursts at the lens, hangs in the air, then rebuilds behind her head
+  block_castle     wooden toy blocks rain down and stack into a wall; the keystone slams in and the wall flips to words
+  origami_flock    a paper sheet folds into a crane, a flock bursts out, one lands on her shoulder
+  domino_platforms one "clip" domino tips a ring of dominoes; nine platform tiles slam down and get check pins (Blotato)
+
 Each effect lives in its own file in edit-fx/ (one class `Effect`, its options in `OPTS`) and uses the drawing helpers of
 element_fx.py. Contract (same as signature.py and element_fx.py): fn(img, progress, amount, frame, seed, props=None) -> img
 (BGR uint8, source never modified, deterministic, no state carried between frames). `props` is the storyboard effect entry's
@@ -32,6 +41,11 @@ def _load(name):
     spec = importlib.util.spec_from_file_location('edit_fx_' + name, HERE / f'{name}.py')
     mod = importlib.util.module_from_spec(spec); sys.modules[spec.name] = mod; spec.loader.exec_module(mod)
     return mod
+
+
+def _make3d(name):
+    import edit3d
+    return edit3d.make(name)
 
 
 def _make(name):
@@ -66,4 +80,7 @@ def _make(name):
     return fx
 
 
+NAMES3D = ('claw_machine', 'foil_inflate', 'gift_unbox', 'glass_shatter', 'block_castle', 'origami_flock', 'domino_platforms')
+
 EDIT = {n: _make(n) for n in NAMES}
+EDIT.update({n: _make3d(n) for n in NAMES3D})
