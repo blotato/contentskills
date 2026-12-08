@@ -24,8 +24,8 @@ const kick = (w, t, size = .13) => `translateY(${fx(-size * Math.sin(Math.PI * c
 
 /** A phrase on a rounded app card: the spoken word sits on a bright block that jumps, words to come wait dimmed. */
 const chip = (id, name, description, {fg, bg, block, blockFg, key, dim}) => ({
-  id, name, font: 'Hanken Grotesk', description, group: {maxWords: 3, maxChars: 20},
-  css: `.cap-${id}{bottom:18%;font:800 6.2cqw/1.32 ${grot};color:${fg};letter-spacing:-.015em}
+  id, name, font: 'Hanken Grotesk', description, group: {maxWords: 3, maxChars: 17},
+  css: `.cap-${id}{bottom:18%;font:800 5.8cqw/1.32 ${grot};color:${fg};letter-spacing:-.015em}
         .cap-${id}>span{display:inline-block;background:${bg};padding:.18em .34em .22em;border-radius:.55em;box-shadow:${shadow}}
         .cap-${id} i{font-style:normal;display:inline-block;padding:0 .14em;border-radius:.3em}
         .cap-${id} i.e{font:400 1.14em/1.05 ${ital};letter-spacing:0}
@@ -42,9 +42,9 @@ export const styles = [
   chip('column-paper', 'App chip, white', 'The same on a white card with ink type, the spoken word on the red block: for dark backdrops and night footage.', {fg: INK, bg: CARD, block: RED, blockFg: CARD, key: RED, dim: .35}),
   chip('column-wine', 'App chip, signal', 'White type on a signal-red chip, the spoken word on a white block: one loud stretch, or over a white card.', {fg: CARD, bg: RED, block: CARD, blockFg: INK, key: CARD, dim: .55}),
   {
-    id: 'rise', name: 'Tag pop', font: 'Hanken Grotesk', group: {maxWords: 3, maxChars: 18},
+    id: 'rise', name: 'Tag pop', font: 'Hanken Grotesk', group: {maxWords: 3, maxChars: 15},
     description: 'Each word is its own white tag that pops into place as it is spoken, tilted one way then the other and wobbling out; the newest tag is dark, emphasised words are red tags in italic.',
-    css: `.cap-rise{bottom:18%;font:800 6.4cqw/1.55 ${grot};letter-spacing:-.015em}
+    css: `.cap-rise{bottom:18%;font:800 6cqw/1.55 ${grot};letter-spacing:-.015em}
           .cap-rise i{font-style:normal;display:inline-block;padding:0 .3em .04em;margin:0 .04em;border-radius:.32em;box-shadow:${shadow}}
           .cap-rise i.e{font:400 1.16em/1.28 ${ital};letter-spacing:0}`,
     render: (p, t) => { const active = activeIndex(p, t); return p.words.map((w, i) => { const q = (t - w.start) / .38, e = pop(q), d = i % 2 ? 1 : -1; return `<i class="${w.emph ? 'e' : ''}" style="background:${w.emph ? RED : i === active ? NIGHT : CARD};color:${w.emph ? CARD : i === active ? PAPER : INK};opacity:${fx(clamp(q * 6))};transform:rotate(${fx(d * (1.6 + (1 - e) * 14))}deg) scale(${fx(.4 + .6 * e)})">${esc(bare(w.text))}</i>`; }).join(' '); },
@@ -52,25 +52,26 @@ export const styles = [
   {
     id: 'one-word', name: 'Stamp', font: 'Hanken Grotesk', group: {maxWords: 1, maxChars: 14},
     description: 'One huge word at a time, slammed down like a rubber stamp on a white slab; an emphasised word hits as a red stamp in italic. For a short stretch that should be read word by word.',
-    css: `.cap-one-word{bottom:15%;font:900 11cqw/1.1 ${grot};text-transform:uppercase;letter-spacing:-.01em}
+    css: `.cap-one-word{bottom:21%;font:900 9.5cqw/1.1 ${grot};text-transform:uppercase;letter-spacing:-.01em}
           .cap-one-word>span{display:inline-block;background:${CARD};color:${INK};padding:.04em .3em .08em;border-radius:.16em;border:.055em solid ${INK};box-shadow:${shadow}}
           .cap-one-word>span.e{font:400 1.18em/1.05 ${ital};text-transform:none;letter-spacing:0;background:${RED};color:${CARD};border-color:${CARD}}`,
-    render: (p, t) => { const w = p.words[0], q = (t - w.start) / .2, e = ease(q), wob = (1 - pop((t - w.start - .12) / .35)) * (t - w.start > .12 ? 1 : 0); return `<span class="${w.emph ? 'e' : ''}" style="opacity:${fx(clamp(q * 4))};transform:rotate(${fx(side(p) * (4 + (1 - e) * 11))}deg) scale(${fx(1 + (1 - e) * .8 - wob * .12)})">${esc(bare(w.text))}</span>`; },
+    // A long word is set smaller, and the slam (a few degrees of tilt, 15% larger) stays inside the app's safe zone.
+    render: (p, t) => { const w = p.words[0], q = (t - w.start) / .2, e = ease(q), wob = (1 - pop((t - w.start - .12) / .35)) * (t - w.start > .12 ? 1 : 0), fit = Math.min(1, 7 / Math.max(1, [...bare(w.text)].length)); return `<span class="${w.emph ? 'e' : ''}" style="font-size:${fx(fit)}em;opacity:${fx(clamp(q * 4))};transform:rotate(${fx(side(p) * (2 + (1 - e) * 4))}deg) scale(${fx(1 + (1 - e) * .15 - wob * .1)})">${esc(bare(w.text))}</span>`; },
   },
   {
-    id: 'underline', name: 'Marker', font: 'Hanken Grotesk', group: {maxWords: 3, maxChars: 20},
+    id: 'underline', name: 'Marker', font: 'Hanken Grotesk', group: {maxWords: 3, maxChars: 17},
     description: 'Ink grotesque on a warm paper note; a thick red marker stroke scrawls under the word being spoken. For white cards and bright walls.',
-    css: `.cap-underline{bottom:18%;font:800 6.2cqw/1.34 ${grot};color:${INK};letter-spacing:-.015em}
+    css: `.cap-underline{bottom:18%;font:800 5.8cqw/1.34 ${grot};color:${INK};letter-spacing:-.015em}
           .cap-underline>span{display:inline-block;background:${PAPER};padding:.16em .46em .24em;border-radius:.2em;box-shadow:${shadow}}
           .cap-underline i{font-style:normal;display:inline-block;position:relative;padding:0 .04em}
           .cap-underline i.e{font:400 1.14em/1.05 ${ital};color:${RED};letter-spacing:0}
           .cap-underline b{position:absolute;left:-.04em;bottom:-.02em;height:.13em;border-radius:.1em;background:${RED};transform:rotate(-2.5deg);transform-origin:left}`,
-    render: (p, t) => { const active = activeIndex(p, t); return `<span style="${spring(p, t, {tilt: -8, rest: -1})}">` + p.words.map((w, i) => { const on = i === active; return `<i class="${w.emph ? 'e' : ''}" style="opacity:${i > active ? .4 : 1};transform:${on ? kick(w, t, .09) : 'none'}">${esc(bare(w.text))}${on ? `<b style="width:${fx(108 * pop((t - w.start) / .4))}%"></b>` : ''}</i>`; }).join(' ') + '</span>'; },
+    render: (p, t) => { const active = activeIndex(p, t); return `<span style="${spring(p, t, {tilt: -5, rest: -1})}">` + p.words.map((w, i) => { const on = i === active; return `<i class="${w.emph ? 'e' : ''}" style="opacity:${i > active ? .4 : 1};transform:${on ? kick(w, t, .09) : 'none'}">${esc(bare(w.text))}${on ? `<b style="width:${fx(108 * pop((t - w.start) / .4))}%"></b>` : ''}</i>`; }).join(' ') + '</span>'; },
   },
   {
-    id: 'small-caps', name: 'Ticker', font: 'DM Mono', group: {maxWords: 4, maxChars: 22},
+    id: 'small-caps', name: 'Ticker', font: 'DM Mono', group: {maxWords: 4, maxChars: 20},
     description: 'A small mono ticker pill with a blinking red dot, the spoken word flipping onto a red block: a running caption under a busy graphic.',
-    css: `.cap-small-caps{bottom:13%;font:500 4.1cqw/1.7 ${mono};color:${PAPER};text-transform:uppercase;letter-spacing:.04em}
+    css: `.cap-small-caps{bottom:17%;font:500 4.1cqw/1.7 ${mono};color:${PAPER};text-transform:uppercase;letter-spacing:.04em}
           .cap-small-caps>span{display:inline-block;background:${NIGHT};padding:.22em .8em;border-radius:1.1em;box-shadow:${shadow}}
           .cap-small-caps u{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:${RED};margin-right:.5em;text-decoration:none}
           .cap-small-caps i{font-style:normal;display:inline-block;padding:0 .16em;border-radius:.24em;line-height:1.35}`,
