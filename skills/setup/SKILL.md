@@ -32,8 +32,9 @@ The user may never have used a terminal: run every command for them, and say in 
 6. Check it worked: call `contentskills_whoami`.
 7. Call `contentskills_get_settings`. If `settings.me.name` is empty or still "Your Name", or
    `settings.me.handle` is empty or still "yourhandle", ask what to save for each missing value. They can also give
-   a role or skip this step. If they give values, change those fields in `settings.me` and pass the whole
-   `settings` object as `own` to `contentskills_update_settings` so their other preferences are kept.
+   a role or skip this step. If they give values, change those fields in `settings.me`, then pass `me`, `audio`,
+   `captions` and `voice` from `settings` as `own` to `contentskills_update_settings`, so their other preferences are
+   kept. Leave `style` out: it is not a setting, and the save is refused with it.
 8. Tell the user to open `http://localhost:3000`, and that they can now say things like "make a faceless video about
    …" or "edit this video".
 
