@@ -4,7 +4,7 @@
 
 t = seconds of the effect (0..3.7, default: 0.1 0.6 1.2 1.75 2.2 2.7 3.0 3.5). The sample clip frame shown at effect time t is
 START + round(t * 30), as in a real video. Writes DIR/shot-NAME.jpg (one sheet, labelled) and with --full each frame at 1080x1920.
-DIR defaults to the system temp folder (or EDIT3D_OUT).
+DIR defaults to EDIT3D_OUT, or to a new folder of its own in the system temp folder (never a shared, guessable path).
 """
 import argparse, json, os, sys, tempfile, time
 from pathlib import Path
@@ -18,13 +18,13 @@ import edit3d  # noqa: E402
 a = argparse.ArgumentParser()
 a.add_argument('name'); a.add_argument('t', nargs='*', type=float)
 a.add_argument('--start', type=int, default=0); a.add_argument('--props', default='{}'); a.add_argument('--full', action='store_true')
-a.add_argument('--out', default=os.environ.get('EDIT3D_OUT', tempfile.gettempdir()))
+a.add_argument('--out', default=os.environ.get('EDIT3D_OUT'))
 o = a.parse_args()
 times = o.t or [.1, .6, 1.2, 1.75, 2.2, 2.7, 3.0, 3.5]
 props = json.loads(o.props)
 fx = edit3d.make(o.name)
 video = cv2.VideoCapture(str(HERE.parent.parent / 'sample' / 'clip.mp4'))
-out = Path(o.out); out.mkdir(parents=True, exist_ok=True)
+out = Path(o.out or tempfile.mkdtemp(prefix='edit3d-shots-')); out.mkdir(parents=True, exist_ok=True)
 tiles = []
 for t in times:
     f = o.start + round(t * 30)
