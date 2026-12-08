@@ -186,12 +186,14 @@ uniform sampler2D tA,tB,tC; uniform float uP,uW,uC,uR,uL,uPh,uT; uniform mat3 no
         S.personReceiver.material.color.set("#30170f");                                                  // warm shadows on the person, for a daylight room
         roomEnv(S); S.R.shadowMap.type = T.PCFShadowMap;                                                  // this type has a blur radius
         const cx = document.createElement("canvas").getContext("2d"), FS = '800 400px "Outfit Foil"'; cx.font = FS;
-        /* one row of letters: caps = letter heights in screen px, fitted into a width */
+        /* one row of letters: caps = letter heights in screen px, fitted into a width.
+           A character with nothing to draw (the space in "NEW YORK") is a gap as wide as an I, not a balloon: a balloon of no size cannot be made */
         const row = (word, o) => {
-          const n = word.length, me = [...word].map((ch) => { const q = cx.measureText(ch); return { ch, l: q.actualBoundingBoxLeft, w: q.actualBoundingBoxRight + q.actualBoundingBoxLeft, a: q.actualBoundingBoxAscent, h: q.actualBoundingBoxAscent + q.actualBoundingBoxDescent }; });
+          const me = [...String(word).trim()].map((ch) => { let q = cx.measureText(ch); const blank = !(q.actualBoundingBoxRight + q.actualBoundingBoxLeft > 0 && q.actualBoundingBoxAscent + q.actualBoundingBoxDescent > 0); if (blank) q = cx.measureText("I"); return { ch, blank, l: q.actualBoundingBoxLeft, w: q.actualBoundingBoxRight + q.actualBoundingBoxLeft, a: q.actualBoundingBoxAscent, h: q.actualBoundingBoxAscent + q.actualBoundingBoxDescent }; }), n = me.length;
           const far = (i) => (n > 1 ? Math.abs((2 * i) / (n - 1) - 1) : 0), cap = (i) => lerp(o.capMid, o.capEnd, far(i) ** 2), raw = me.map((q, i) => (q.w / q.h) * Math.pow(cap(i) / o.capMid, .35) * o.capMid), sum = raw.reduce((a, b) => a + b, 0), k = Math.min(o.maxStretch, (o.width - o.gap * (n - 1)) / sum); let xx = o.cx - (sum * k + o.gap * (n - 1)) / 2;
           me.forEach((q, i) => {
             const W = raw[i] * k, Hh = cap(i), r = o.res, pad = (o.rim + 8) * r, seed = L.length + o.seed;
+            if (q.blank) { xx += W + o.gap; return; }
             const sh = foilShape(W * r + pad * 2, Hh * r + pad * 2, (c, w, h) => {
               const st = o.fat * r; c.save(); c.translate(pad + st / 2, pad + st / 2); c.scale((W * r - st) / q.w, (Hh * r - st) / q.h); c.font = FS; c.translate(q.l, q.a); c.fillText(q.ch, 0, 0); c.restore();
               /* fatten evenly: print the glyph again along a small circle */
