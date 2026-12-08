@@ -10,6 +10,21 @@
 // word timings are used instead.
 
 export const STATUSES = ['draft', 'usable', 'rejected'];
+/** Everything a shot's candidate may hold (buildTimeline reads these and nothing else). */
+const CANDIDATE_FIELDS = ['visual', 'overlay', 'background', 'effect', 'status'];
+/** The field a misspelt key was meant to be ("overlays", "Visual", "backgound"), or undefined. */
+function meant(key, fields) {
+  const a = key.toLowerCase(), distance = b => {
+    let row = Array.from({length: b.length + 1}, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      row = next;
+    }
+    return row[b.length];
+  };
+  return fields.find(field => distance(field) <= 2);
+}
 /** The theme a storyboard uses when it does not name one ("theme": "horror"). */
 export const DEFAULT_THEME = 'editorial';
 /** Short name of a candidate for lists: its visual, and/or the full-frame background behind it. */
@@ -214,30 +229,6 @@ function eventSoundProblems(storyboard, sfx) {
   return problems;
 }
 
-const CANDIDATE_FIELDS = ['visual', 'overlay', 'background', 'effect', 'status'];
-
-function nearestCandidateField(field) {
-  let nearest, best = 3;
-  for (const known of CANDIDATE_FIELDS) {
-    if (Math.abs(field.length - known.length) >= best) continue;
-    // Edit distances from each prefix of the input to each prefix of the known field.
-    let row = Array.from({length: known.length + 1}, (_, j) => j);
-    for (let i = 1; i <= field.length; i++) {
-      const next = [i];
-      for (let j = 1; j <= known.length; j++) {
-        const substitution = row[j - 1] + Number(field[i - 1] !== known[j - 1]);
-        next[j] = Math.min(row[j] + 1, next[j - 1] + 1, substitution);
-      }
-      row = next;
-    }
-    if (row[known.length] < best) {
-      nearest = known;
-      best = row[known.length];
-    }
-  }
-  return nearest;
-}
-
 /** Problems that would stop a storyboard from playing. `library` = {pieces, captions, effects, transitions: Sets}. */
 export function checkStoryboard(storyboard, library, sfx = null, libraryOf = null) {
   // a piece or transition may name a second theme ("theme"): it is checked against that theme's library
@@ -267,10 +258,10 @@ export function checkStoryboard(storyboard, library, sfx = null, libraryOf = nul
     if (shot.pick != null && !(Number.isInteger(shot.pick) && shot.pick >= 0 && shot.pick < shot.candidates.length)) problems.push(`${name}: "pick" must be the position of one of its candidates (0 is the first).`);
     shot.candidates.forEach((candidate, n) => {
       const label = `${name}, candidate ${n + 1}`;
-      for (const field of Object.keys(candidate)) {
-        if (CANDIDATE_FIELDS.includes(field)) continue;
-        const nearest = nearestCandidateField(field);
-        problems.push(`${label}: unknown field "${field}".${nearest ? ` Did you mean "${nearest}"?` : ''}`);
+      // A key the renderer does not read is dropped without a word ("overlays" for "overlay"): say so here instead.
+      for (const key of Object.keys(candidate ?? {}).filter(key => !CANDIDATE_FIELDS.includes(key))) {
+        const near = meant(key, CANDIDATE_FIELDS);
+        problems.push(`${label}: "${key}" is not a candidate field, so it would not be drawn.${near ? ` Did you mean "${near}"?` : ''} A candidate has ${CANDIDATE_FIELDS.map(f => `"${f}"`).join(', ')}.`);
       }
       if (candidate.status && !STATUSES.includes(candidate.status)) problems.push(`${label}: status must be one of ${STATUSES.join(', ')}.`);
       if (candidate.effect) {
