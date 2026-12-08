@@ -1,5 +1,5 @@
 import {C, F, M, stage, g, text, lines, scribble, tape, fit, capH, measure, span, ease, POP} from '../../kit.js';
-import {page, scAll, sc, outOf, box, spring, keyRect} from './_local.js';
+import {page, scAll, sc, outOf, box, spring, keyRect, ZONE, tall} from './_local.js';
 
 // A front alert: a phone notification (the masthead is the app, the kicker its message, an unread badge counting up)
 // drops in, the headline springs in word by word, a red marker circles the *key* word, and the note lands as a taped
@@ -28,7 +28,7 @@ export function mount(el, props = defaults) {
   let circ = null; arr.forEach((s, i) => { const k = !circ && keyRect(s, hd.rows[i], size); if (k) circ = scribble(st.root, k.x0 + k.w / 2, top + hd.cap + i * hd.pitch - size * .26, Math.min(k.w / 2 + 24, k.x0 + k.w / 2 - 14, W - 14 - k.x0 - k.w / 2), size * .6, {width: 9}); });
   let noteIn = null;
   if (props.note) {
-    const ns = sc(props.note), fz = Math.min(66 * u, fit(ns, w * .78, 80, {font: F.italic})), nw = measure(ns, fz, {font: F.italic}) + 110, y0 = pg.bottom - 40 - noteH, x0 = W - M - nw - 16, nt = g(st);
+    const ns = sc(props.note), fz = Math.min(66 * u, fit(ns, w * .78, 80, {font: F.italic})), nw = measure(ns, fz, {font: F.italic}) + 110, y0 = pg.bottom - 40 - noteH, x0 = (tall(st) ? Math.min(W - M - 16, ZONE.rightLow) : W - M - 16) - nw, nt = g(st);
     box(nt, x0, y0 + 20, nw, noteH - 44, {fill: C.blush, r: 6, shadow: lift}); tape(nt, x0 + nw / 2, y0 + 22, {w: 150, h: 40, rot: 4, color: C.card, opacity: .75});
     text(nt, x0 + nw / 2, y0 + 20 + (noteH - 44) / 2 + fz * .34, ns, {font: F.italic, size: fz, color: C.ink, anchor: 'middle'});
     noteIn = spring(nt, {cx: x0 + nw / 2, cy: y0 + noteH / 2, at: 1.15 + arr.length * .14, dx: 200, dy: 80, rot: 18, tilt: -3.5, bob: 5, phase: 2});

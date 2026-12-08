@@ -1,5 +1,5 @@
 import {C, F, M, stage, g, text, card, letters, brackets, fit, up, pad, span, glide, hash} from '../../kit.js';
-import {page, sc, fade, outOf, blink} from './_local.js';
+import {page, sc, fade, outOf, blink, ZONE, tall} from './_local.js';
 
 // A memory dump: a wall of hex cells flickers behind a scanning row; in the middle a lock window decodes one phrase at
 // a time out of block glyphs while a process list below marks which one is running. Props: rows, speed, field.
@@ -8,8 +8,8 @@ export const defaults = {rows: ['Keep moving', 'No pause', 'Loop it', 'Stay clos
 
 export function mount(el, props = defaults) {
   const st = stage(el, {field: props.field}), {W, H, sq} = st, w = W - 2 * M, out = outOf(props), src = [].concat(props.rows ?? []).map(r => up(sc(r).replace(/\*/g, ''))).slice(0, sq ? 5 : 8), n = Math.max(1, src.length), speed = props.speed ?? 1;
-  const wall = g(st), cols = 12, cw = (W - 40) / cols, rh = 62, nr = Math.floor(H / rh), hex = '0123456789ABCDEF';
-  const cells = []; for (let j = 0; j < nr; j++) for (let i = 0; i < cols; i++) cells.push({j, k: j * cols + i, node: text(wall, 20 + cw * (i + .5), 44 + j * rh, '', {font: F.mono, size: 28, color: C.rule, anchor: 'middle'})});
+  const wall = g(st), cols = 12, cw = (W - 40) / cols, rh = 62, y0 = tall(st) ? ZONE.top + 34 : 0, nr = Math.floor(((tall(st) ? ZONE.bottom : H) - y0) / rh), hex = '0123456789ABCDEF';
+  const cells = []; for (let j = 0; j < nr; j++) for (let i = 0; i < cols; i++) cells.push({j, k: j * cols + i, node: text(wall, 20 + cw * (i + .5), y0 + 44 + j * rh, '', {font: F.mono, size: 28, color: C.rule, anchor: 'middle'})});
   const ph = sq ? 300 : 440, ih = sq ? 62 : 76, lh = n * ih + 50, top = H / 2 - (ph + 40 + lh) / 2, ly = top + ph + 40;
   const lock = card(st, st.root, {field: st.field.name, x: M, y: top, w, h: ph}), mo = {font: F.grot, weight: 900, track: -.01};
   const words = src.map(s => letters(lock.body, s, W / 2, top + ph / 2 + 70, fit(s, w - 130, sq ? 130 : 170, mo), {...mo, color: st.fg}));

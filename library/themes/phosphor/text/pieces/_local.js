@@ -1,5 +1,6 @@
 // Helpers shared by the phosphor (night terminal) text pieces that the kit does not have. Candidates for kit.js are marked KIT.
 import {C, F, M, clamp, span, mix, ease, easeIn, hash, furniture, measure, wrap, tone, text, card, scanlines, up} from '../../kit.js';
+import ZONE from '/library/_shared/safe-zone.json' with {type: 'json'};   // the app's safe zone: the same numbers the quality check uses
 
 /** KIT. Capitals from another theme are set in sentence case. Mixed-case text passes through. */
 export function sc(s, first = true) {
@@ -81,7 +82,8 @@ export function trace(x, y, w, amp, {q = 1, phase = 0, kind = 'noise', n = 140} 
  *  ruler down the left edge and a slow scan band, so the screen is always live. */
 export function page(st, labels = []) {
   if (st.field.name === 'maroon') st.accent = C.crimson;
-  const q = clamp((st.H - 1080) / 840), yT = mix(112, 236, q), yB = st.H - mix(112, 300, q), L = [].concat(labels ?? []);
+  // In a tall frame the strips sit inside the app's safe zone: the head's words below its top bar, the foot's above its caption and buttons.
+  const q = clamp((st.H - 1080) / 840), yT = mix(112, ZONE.top + 48, q), yB = st.H - mix(112, 1920 - ZONE.bottom + 54, q), L = [].concat(labels ?? []);
   let d = ''; for (let y = yT + 30, i = 0; y < yB - 20; y += 24, i++) d += `M22 ${y}h${i % 5 ? 10 : 22}`;
   const ruler = st.root.append('path').attr('d', d).attr('stroke', C.rule).attr('stroke-width', 2);
   const gid = st.uid('sweep'), gr = st.defs.append('linearGradient').attr('id', gid).attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
@@ -89,7 +91,7 @@ export function page(st, labels = []) {
   const sweep = st.root.append('rect').attr('x', 0).attr('width', st.W).attr('height', 170).attr('fill', `url(#${gid})`);
   const bars = st.root.append('g');
   const a = L[0] || L[1] ? furniture(st, bars, {left: L[0], right: L[1], y: yT}) : null;
-  const b = L[2] || L[3] ? furniture(st, bars, {left: L[2], right: L[3], y: yB, above: false}) : null;
+  const b = L[2] || L[3] ? furniture(st, bars, {left: L[2], right: L[3], y: yB, above: false, x1: tall(st) && yB > ZONE.split ? ZONE.rightLow : null}) : null;
   if (light(st)) bars.selectAll('text, rect, line').each(function () { for (const k of ['fill', 'stroke']) if (this.getAttribute(k) === C.crimson) this.setAttribute(k, st.accent); });
   return {top: yT, bottom: yB, mid: (yT + yB) / 2, h: yB - yT, seek(t, at = 0, out = null) {
     const qo = out == null ? 0 : span(t, out, .28); a?.(span(t, at, .5), qo); b?.(span(t, at + .12, .5), qo);
@@ -105,7 +107,9 @@ export function ground(st, parent, {x, y, w, h, mode = 'paper', color = 'ink', c
   return {body, dark: !light, fg: light ? C.paper : C.ink, acc: light ? C.blush : C.crimson, sub: light ? C.fog : C.umber,
     shadow: none ? (light ? 'shade' : 'halo') : null, set(o = {}) { if (cd) cd.set(o); else crt(body, x + w / 2, y + h / 2, o.b ?? 0); }};
 }
-export {M, up};
+export {M, up, ZONE};
+/** A 9:16 frame, where the app draws its own bars and buttons over the picture. */
+export const tall = st => st.H >= 1900;
 /** The light grounds of the theme (off-white and lime). */
 export const light = st => ['ink', 'wine'].includes(st.field.name);
 /** Secondary type on a title card, lifted to the readable grey on dark grounds. */

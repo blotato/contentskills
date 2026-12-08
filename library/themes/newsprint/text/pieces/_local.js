@@ -1,6 +1,7 @@
 // Helpers shared by the newsprint ("signal press") text effects that the kit does not have: sentence case, accent marks,
 // wrapping, the "// section" header strip, and the physical objects (springy groups, pills, ticks, torn edges, hearts).
 import {C, F, M, clamp, span, mix, easeIn, POP, furniture, measure, wrap, text, tone, fieldOf} from '../../kit.js';
+import ZONE from '/library/_shared/safe-zone.json' with {type: 'json'};   // the app's safe zone: the same numbers the quality check uses
 
 /** Other themes write headlines in capitals; newsprint is sentence case. Mixed-case text passes through. */
 export function sc(s, first = true) {
@@ -31,14 +32,17 @@ export function keyRect(str, row, size) {
 }
 /** The header strip of a title card: "// labels0" and labels1 on top, labels 2 and 3 at the foot. */
 export function page(st, labels = [], {footColor = null, headColor = null} = {}) {
-  const q = clamp((st.H - 1080) / 840), yT = mix(112, 236, q), yB = st.H - mix(112, 300, q), L = [].concat(labels ?? []);
+  // In a tall frame the strips sit inside the app's safe zone: the head's words below its top bar, the foot's above its caption and buttons.
+  const q = clamp((st.H - 1080) / 840), yT = mix(112, ZONE.top + 48, q), yB = st.H - mix(112, 1920 - ZONE.bottom + 54, q), L = [].concat(labels ?? []);
   const a = L[0] || L[1] ? furniture(st, st.root, {left: L[0], right: L[1], y: yT, color: headColor}) : null;
-  const b = L[2] || L[3] ? furniture(st, st.root, {left: L[2], right: L[3], y: yB, above: false, color: footColor}) : null;
+  const b = L[2] || L[3] ? furniture(st, st.root, {left: L[2], right: L[3], y: yB, above: false, x1: tall(st) && yB > ZONE.split ? ZONE.rightLow : null, color: footColor}) : null;
   return {top: yT, bottom: yB, mid: (yT + yB) / 2, h: yB - yT, seek(t, at = 0, out = null) { const qo = out == null ? 0 : span(t, out, .28); a?.(span(t, at, .5), qo); b?.(span(t, at + .12, .5), qo); }};
 }
 /** Title cards hold their last state unless the storyboard gives them a life. */
 export const outOf = (props, len = .35) => props?.life ? Math.max(.6, props.life - len) : null;
-export {M};
+export {M, ZONE};
+/** A 9:16 frame, where the app draws its own bars and buttons over the picture. */
+export const tall = st => st.H >= 1900;
 export const labelW = (str, size = 28, o = {}) => Math.max(0, ...String(str ?? '').split('\n').map(s => measure(s.toUpperCase().replace(/\*/g, ''), size, {font: F.mono, weight: 500, track: .06, ...o})));
 /** Colours of an object (a card) for a field name: paper means the white card. */
 export function surf(name = 'paper') {

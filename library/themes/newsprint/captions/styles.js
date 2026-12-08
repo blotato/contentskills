@@ -25,7 +25,7 @@ const kick = (w, t, size = .13) => `translateY(${fx(-size * Math.sin(Math.PI * c
 /** A phrase on a rounded app card: the spoken word sits on a bright block that jumps, words to come wait dimmed. */
 const chip = (id, name, description, {fg, bg, block, blockFg, key, dim}) => ({
   id, name, font: 'Hanken Grotesk', description, group: {maxWords: 3, maxChars: 20},
-  css: `.cap-${id}{bottom:14%;font:800 6.2cqw/1.32 ${grot};color:${fg};letter-spacing:-.015em}
+  css: `.cap-${id}{bottom:18%;font:800 6.2cqw/1.32 ${grot};color:${fg};letter-spacing:-.015em}
         .cap-${id}>span{display:inline-block;background:${bg};padding:.18em .34em .22em;border-radius:.55em;box-shadow:${shadow}}
         .cap-${id} i{font-style:normal;display:inline-block;padding:0 .14em;border-radius:.3em}
         .cap-${id} i.e{font:400 1.14em/1.05 ${ital};letter-spacing:0}
@@ -44,7 +44,7 @@ export const styles = [
   {
     id: 'rise', name: 'Tag pop', font: 'Hanken Grotesk', group: {maxWords: 3, maxChars: 18},
     description: 'Each word is its own white tag that pops into place as it is spoken, tilted one way then the other and wobbling out; the newest tag is dark, emphasised words are red tags in italic.',
-    css: `.cap-rise{bottom:14%;font:800 6.4cqw/1.55 ${grot};letter-spacing:-.015em}
+    css: `.cap-rise{bottom:18%;font:800 6.4cqw/1.55 ${grot};letter-spacing:-.015em}
           .cap-rise i{font-style:normal;display:inline-block;padding:0 .3em .04em;margin:0 .04em;border-radius:.32em;box-shadow:${shadow}}
           .cap-rise i.e{font:400 1.16em/1.28 ${ital};letter-spacing:0}`,
     render: (p, t) => { const active = activeIndex(p, t); return p.words.map((w, i) => { const q = (t - w.start) / .38, e = pop(q), d = i % 2 ? 1 : -1; return `<i class="${w.emph ? 'e' : ''}" style="background:${w.emph ? RED : i === active ? NIGHT : CARD};color:${w.emph ? CARD : i === active ? PAPER : INK};opacity:${fx(clamp(q * 6))};transform:rotate(${fx(d * (1.6 + (1 - e) * 14))}deg) scale(${fx(.4 + .6 * e)})">${esc(bare(w.text))}</i>`; }).join(' '); },
@@ -60,7 +60,7 @@ export const styles = [
   {
     id: 'underline', name: 'Marker', font: 'Hanken Grotesk', group: {maxWords: 3, maxChars: 20},
     description: 'Ink grotesque on a warm paper note; a thick red marker stroke scrawls under the word being spoken. For white cards and bright walls.',
-    css: `.cap-underline{bottom:14%;font:800 6.2cqw/1.34 ${grot};color:${INK};letter-spacing:-.015em}
+    css: `.cap-underline{bottom:18%;font:800 6.2cqw/1.34 ${grot};color:${INK};letter-spacing:-.015em}
           .cap-underline>span{display:inline-block;background:${PAPER};padding:.16em .46em .24em;border-radius:.2em;box-shadow:${shadow}}
           .cap-underline i{font-style:normal;display:inline-block;position:relative;padding:0 .04em}
           .cap-underline i.e{font:400 1.14em/1.05 ${ital};color:${RED};letter-spacing:0}

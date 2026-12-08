@@ -22,7 +22,7 @@ const corners = c => [['left top', '.5em .09em'], ['left top', '.09em .5em'], ['
 /** A command panel: said words solid, the spoken word in an inverse block, words to come dimmed. */
 const panel = (id, name, description, {fg, bg, edge, onBg, onFg, emph, glow, prompt}) => ({
   id, name, font: 'Archivo', description, group: {maxWords: 3, maxChars: 22},
-  css: `.cap-${id}{bottom:14%;font:800 6cqw/1.34 ${head};color:${fg};letter-spacing:-.012em}
+  css: `.cap-${id}{bottom:18%;font:800 6cqw/1.34 ${head};color:${fg};letter-spacing:-.012em}
         .cap-${id}>span{display:inline-block;background:${corners(edge)},${bg};padding:.2em .5em .24em;box-shadow:0 0 0 1px ${LINE}}
         .cap-${id} b{font:500 .8em ${mono};color:${prompt};margin-right:.3em}
         .cap-${id} i{font-style:normal;display:inline-block;padding:0 .13em}
@@ -46,7 +46,7 @@ export const styles = [
   {
     id: 'rise', name: 'Type-on', font: 'DM Mono', group: {maxWords: 3, maxChars: 20},
     description: 'Each word is typed character by character as it is spoken, behind a lime block cursor, in mono on a dark bar already as wide as the phrase. Emphasised words are glowing lime capitals.',
-    css: `.cap-rise{bottom:14%;font:500 5.6cqw/1.4 ${mono};color:${WHITE}}
+    css: `.cap-rise{bottom:18%;font:500 5.6cqw/1.4 ${mono};color:${WHITE}}
           .cap-rise>span{display:inline-block;background:rgba(11,13,16,.95);border-left:.18em solid ${LIME};padding:.16em .55em .18em .45em}
           .cap-rise i{font-style:normal;display:inline-block}.cap-rise i.e{text-transform:uppercase;color:${LIME};text-shadow:0 0 .4em ${LIME}}
           .cap-rise s{text-decoration:none;visibility:hidden}
@@ -76,7 +76,7 @@ export const styles = [
   {
     id: 'underline', name: 'Meter', font: 'Archivo', group: {maxWords: 3, maxChars: 22},
     description: 'Off-white Archivo on a dark strip with a hairline edge; a segmented lime meter fills in steps under the word being spoken. The quietest style.',
-    css: `.cap-underline{bottom:14%;font:700 5.8cqw/1.45 ${head};color:${WHITE}}
+    css: `.cap-underline{bottom:18%;font:700 5.8cqw/1.45 ${head};color:${WHITE}}
           .cap-underline>span{display:inline-block;background:rgba(18,22,27,.94);box-shadow:0 0 0 1px ${LINE};padding:.14em .5em .2em}
           .cap-underline i{font-style:normal;display:inline-block;position:relative;padding-bottom:.08em}
           .cap-underline i.e{font:500 .94em ${mono};text-transform:uppercase;color:${LIME}}
