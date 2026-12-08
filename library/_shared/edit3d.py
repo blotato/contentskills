@@ -87,15 +87,41 @@ def _head(img, frame):
 
 
 SKIP = ('seconds', 'fps', 'label')          # added by the pipeline, or drawn here (label: the chip at the foot, as the other edit effects)
+TEXT, MOST = 80, 40                          # the longest option the page is given, and the most options
+
+
+def _options(o):
+    """The props the page gets. Every option of a 3D effect is one short line (a word, a colour), and the page builds its
+    letters one by one: 20,000 characters kept gift_unbox on a single frame for 37 s. So a line is cut at TEXT characters, a
+    number becomes its text, a list its lines joined, and null, an empty line or an object is left out, so the effect draws
+    its default. A storyboard is written by people and agents: nothing in it is passed on as it came."""
+    V = {}
+    for k, v in o.items():
+        if k in SKIP or len(V) >= MOST: continue
+        if isinstance(v, (list, tuple)): v = ' '.join(str(x) for x in v[:8] if isinstance(x, (str, int, float)) and not isinstance(x, bool))
+        if isinstance(v, bool) or not isinstance(v, (str, int, float)): continue
+        v = str(v)[:TEXT].strip()
+        if v: V[str(k)[:40]] = v
+    return V
 
 
 def make(name):
     """The effect function for edit-fx/3d/<name>.js. Every prop except SKIP goes to the page (unknown ones are ignored there)."""
     code = stamp(name)
 
+    def ask(V, q):
+        """One request to the page. When the page itself answers with an error, say which effect and which options: its own
+        words are a browser's ("Failed to execute 'drawImage' ..."), and the usual cause is a word too long for the scene."""
+        try: return _B.ask(q)
+        except RuntimeError as err:
+            if not str(err).startswith('3D effect: '): raise          # the page is gone: that message says what to install
+            said = str(err)[len('3D effect: '):].splitlines()[0][:200]
+            raise RuntimeError(f'3D edit effect {name}: these options could not be drawn: {json.dumps(V)} ({said}). Its options are short lines of text '
+                               f'(a word or two each) and colours such as "#D8321C"; library/_shared/edit-fx/catalog.json has an example.') from None
+
     def fx(img, progress, amount, frame, seed, props=None):
         o = dict(props or {})
-        V = {k: v for k, v in o.items() if k not in SKIP}
+        V = _options(o)
         h0, w0 = img.shape[:2]
         src = img if (w0, h0) == (W, H) else cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA if w0 > W else cv2.INTER_CUBIC)
         M2 = _L.person_mask(img, frame)
@@ -104,16 +130,17 @@ def make(name):
         with _B.lock:
             key = (name, json.dumps(V, sort_keys=True), code)
             if _B.loaded != key or _B.proc is None or _B.proc.poll() is not None:
-                info = _B.ask({'op': 'load', 'name': name, 'props': V}); _B.loaded = key; _B.duration = float(info['duration'])
+                info = ask(V, {'op': 'load', 'name': name, 'props': V}); _B.loaded = key; _B.duration = float(info['duration'])
             d = Path(_B.dir)
             cv2.imwrite(str(d / 'frame.jpg'), src, [cv2.IMWRITE_JPEG_QUALITY, 96])
             cv2.imwrite(str(d / 'person.png'), np.dstack([src, np.rint(M2 * 255).astype(np.uint8)]), [cv2.IMWRITE_PNG_COMPRESSION, 1])
             cv2.imwrite(str(d / 'mask.png'), np.rint(cv2.resize(M2, (W // 2, H // 2), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8))
             cv2.imwrite(str(d / 'plate.jpg'), _plate(src, M2), [cv2.IMWRITE_JPEG_QUALITY, 92])
             _B.n += 1; out = d / 'out.jpg'
-            _B.ask({'op': 'frame', 't': float(progress) * _B.duration, 'n': _B.n, 'head': _head(src, frame), 'out': str(out)})
+            ask(V, {'op': 'frame', 't': float(progress) * _B.duration, 'n': _B.n, 'head': _head(src, frame), 'out': str(out)})
             res = cv2.imread(str(out)).astype(np.float32)
-        if o.get('label'): res = _chip(res, str(o['label']), 1760, (255, 255, 255, 255))
+        label = o.get('label')
+        if isinstance(label, (str, int, float)) and not isinstance(label, bool) and str(label): res = _chip(res, str(label)[:TEXT], 1760, (255, 255, 255, 255))
         if (w0, h0) != (W, H): res = cv2.resize(res, (w0, h0), interpolation=cv2.INTER_AREA if w0 < W else cv2.INTER_CUBIC)
         base = img.astype(np.float32)
         return np.clip(np.rint(base + (res - base) * amount), 0, 255).astype(np.uint8)
