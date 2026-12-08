@@ -76,7 +76,11 @@ try {
       catch { const parent = dirname(cur); if (parent === cur) return resolve(p); rest.unshift(basename(cur)); cur = parent; }
     }
   };
-  const isStockRender = p => { const c = canonical(p), name = basename(c).toLowerCase(); return basename(dirname(c)).toLowerCase() === 'out' && (name === 'cut.mp4' || name === 'final.mp4'); };
+  const stockName = c => { const name = basename(c).toLowerCase(); return basename(dirname(c)).toLowerCase() === 'out' && (name === 'cut.mp4' || name === 'final.mp4'); };
+  // Two paths are checked. The rename replaces the entry of that name in the real folder, so that is one: a stock
+  // render that is itself a link leads somewhere else, yet the link in the out folder is what would be replaced.
+  // Where the whole path leads is the other, so a link that points at a stock render is refused as well.
+  const isStockRender = p => stockName(join(canonical(dirname(resolve(p))), basename(resolve(p)))) || stockName(canonical(p));
   const guardOut = () => { if (isStockRender(output)) throw Error(`--out cannot be a stock render (${output}): lean-make writes its own file (default out/lean/cut.mp4) and never replaces the stock make's output.`); };
   if (!framesDir) guardOut();
   if (framesDir) mkdirSync(framesDir, {recursive: true}); else mkdirSync(dirname(output), {recursive: true});
