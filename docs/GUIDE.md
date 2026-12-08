@@ -317,6 +317,5 @@ script, say *"set me up, the lite way"*: it is about 1 GB instead of 2.5 GB and 
   `curl -fsSL https://claude.ai/install.sh | bash`, then go into this folder (`cd` to it), type `claude` and say **Set me up**.
 - If a tool is missing, install it with your package manager, e.g. on Ubuntu: `sudo apt install ffmpeg nodejs`
   (Node must be version 22 or newer) and `curl -LsSf https://astral.sh/uv/install.sh | sh`.
-  https://supabase.com/docs/guides/cli.
 - The smooth shader transitions need OpenGL, which every desktop has. On a server without a screen, ask your agent to
   use other transitions.
