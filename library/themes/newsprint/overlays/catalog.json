@@ -4,7 +4,6 @@
  "summary": "See-through graphics for footage in the newsprint \"signal press\" look: headline slabs that slam in word by word, bouncing giant words, message bubbles, receipts, tickets, paint chips, taped halftone prints, app and phone cards, rubber stamps, red marker arrows and circles, and stickers (live bar, step tab, swing tag, recording clock). Warm paper, black ink and one signal red; everything springs in, keeps moving and whips off sideways. Defaults keep the middle of the frame (the face) clear.",
  "usage": "In a footage storyboard: {\"piece\": \"overlays/headline\", \"start\": 1.2, \"end\": 3.4, \"props\": {\"lines\": [\"One message,\", \"a *finished* reel\"], \"y\": 250}}. Positions are 1080x1920 frame pixels; *asterisks* mark the red italic accent word; each piece leaves before its end when the player passes `life`. Cards take field: paper (default), stone, blush, ink, wine. Ink type on bright footage, paper type on dark. Kit: library/themes/newsprint/kit.js (overlay helpers: overlays/pieces/_np.js).",
  "groups": [
-  "Reel",
   "Type",
   "Data",
   "Lists",
@@ -13,20 +12,6 @@
   "Stickers"
  ],
  "items": [
-  {
-   "id": "world",
-   "name": "Signal reel",
-   "group": "Reel",
-   "piece": "overlays/world",
-   "description": "Persistent paper ground, header strip, word-by-word headline and 16 cumulative beat scenes."
-  },
-  {
-   "id": "world2",
-   "name": "Signal reel with camera",
-   "group": "Reel",
-   "piece": "overlays/world2",
-   "description": "World with a camera on the picture zone (push, pan, punch-ins, per-beat cam(T)) and literal beat scenes from sig2/."
-  },
   {
    "id": "headline",
    "name": "Headline slabs",

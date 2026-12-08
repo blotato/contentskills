@@ -4,7 +4,6 @@
  "summary": "See-through HUD and terminal graphics for footage in the night-terminal look: command-line headlines with a block cursor, reticle-locked words, console readouts, ring gauges and level meters, file trees and process lists, camera matrices and a shot sequencer, typed commands, agent logs, and screen furniture (status ticker, sector readout, viewfinder, status flags, recorder). Night panels with lime brackets; type-on, flicker and CRT motion. Defaults keep the middle of the frame (the face) clear.",
  "usage": "In a footage storyboard: {\"piece\": \"overlays/headline\", \"start\": 1.2, \"end\": 3.4, \"props\": {\"lines\": [\"One message,\", \"a *finished* reel\"], \"y\": 250}}. Positions are 1080x1920 frame pixels; *asterisks* mark the lime accent word in any text; each piece leaves before its end when the player passes `life`. Panels take field: paper (night, default), stone, blush, ink, wine, crimson (lime). headline, masthead and caption-rule lay their own night veil. Kit: library/themes/phosphor/kit.js.",
  "groups": [
-  "Reel",
   "Type",
   "Data",
   "Lists",
@@ -16,13 +15,6 @@
   "Cards"
  ],
  "items": [
-  {
-   "id": "world",
-   "name": "Signal reel",
-   "group": "Reel",
-   "piece": "overlays/world",
-   "description": "Persistent paper ground, header strip, word-by-word headline and 16 cumulative beat scenes."
-  },
   {
    "id": "headline",
    "name": "Shell headline",
