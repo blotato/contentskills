@@ -30,6 +30,19 @@ describe('the real example storyboards', () => {
 });
 
 describe('what the checker catches', () => {
+  it('suggests the close spelling of a mistyped candidate field, and none for an unrelated one', () => {
+    const broken = copy(faceless) as Storyboard;
+    const shot = broken.shots[0];
+    Object.assign(shot.candidates[0], { overlays: [], efects: {}, unrelated: true });
+    const label = `Shot "${shot.id}", candidate 1`;
+    const fields = 'A candidate has "visual", "overlay", "background", "effect", "status".';
+    expect(check(broken).problems).toEqual([
+      `${label}: "overlays" is not a candidate field, so it would not be drawn. Did you mean "overlay"? ${fields}`,
+      `${label}: "efects" is not a candidate field, so it would not be drawn. Did you mean "effect"? ${fields}`,
+      `${label}: "unrelated" is not a candidate field, so it would not be drawn. ${fields}`,
+    ]);
+  });
+
   it('names a piece, sound or theme that does not exist', () => {
     const broken = copy(faceless) as Storyboard;
     broken.shots[1].candidates[0].background.piece = 'scenes/does-not-exist';
@@ -39,6 +52,15 @@ describe('what the checker catches', () => {
     expect(problems.some((problem) => problem.includes('"kazoo" is not in'))).toBe(true);
 
     expect(check({ ...faceless, theme: 'nope' }).problems).toEqual(['No such theme "nope". List the themes to see which exist.']);
+  });
+
+  it('names a candidate field it does not know instead of dropping it', () => {
+    const broken = copy(faceless) as Storyboard;
+    broken.shots[0].candidates[0].overlays = [{ piece: 'scenes/backdrop' }];
+    broken.shots[1].candidates[0].caption = 'x';
+    const { problems } = check(broken);
+    expect(problems.some((problem) => problem.includes('"overlays" is not a candidate field') && problem.includes('Did you mean "overlay"?'))).toBe(true);
+    expect(problems.some((problem) => problem.includes('"caption" is not a candidate field') && !problem.includes('Did you mean'))).toBe(true);
   });
 
   it('refuses a raw take that was never cut, unless it says it is uncut', () => {

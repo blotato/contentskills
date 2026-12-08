@@ -298,13 +298,18 @@ script, say *"set me up, the lite way"*: it is about 1 GB instead of 2.5 GB and 
 **macOS**
 
 - Use the Claude desktop app's **Code** tab, or another coding agent, with this folder open.
-- Open the Apple menu and choose **About This Mac**. Look for **Processor** (Intel) or **Chip** (Apple silicon).
-- On an Intel Mac, use the Intel-compatible macOS installer for [Node.js](https://nodejs.org) (22 or newer) and the
-  standalone installer for [uv](https://docs.astral.sh/uv/). From the macOS downloads listed by [FFmpeg](https://ffmpeg.org),
-  choose static Intel (x86_64) builds of both `ffmpeg` and `ffprobe`. Put both executables in a folder on your PATH
-  so the agent can find them.
-- On Apple silicon, if a tool is missing, install [Homebrew](https://brew.sh) and run `brew install node ffmpeg uv` in Terminal.
-- After installing the tools, reopen your coding agent and say **Set me up** again.
+- If "Set me up" can't install a tool on its own, install [Homebrew](https://brew.sh) first, then open **Terminal** and run:
+  `brew install node ffmpeg uv`, then close and reopen the Claude app and say **Set me up** again.
+- **Intel Macs:** Homebrew stopped building packages for Intel Macs in September 2026 and drops them in 2027
+  ([support tiers](https://docs.brew.sh/Support-Tiers)), so skip it. Install Node with the macOS installer from
+  [nodejs.org](https://nodejs.org), uv with `curl -LsSf https://astral.sh/uv/install.sh | sh`, and the static Intel builds of
+  both `ffmpeg` and `ffprobe` from [evermeet.cx](https://evermeet.cx/ffmpeg/) (the macOS builds
+  [ffmpeg.org](https://ffmpeg.org/download.html#build-mac) links to; they are two separate downloads), copied into a folder
+  on your PATH. Check each download against the `.sig` signature published beside it first: the signing key's fingerprint
+  is `20F6 EA3E 0CFD 6B4C 5344 7A73 476C 4B61 1A66 0874`.
+  Not sure which Mac you have? Open the Apple menu and choose **About This Mac**: it says **Processor** on Intel and
+  **Chip** on Apple silicon. In Terminal, `uname -m` prints `x86_64` on Intel and `arm64` on Apple silicon.
+- Check that `node --version` prints 22 or newer.
 
 **Linux**
 
