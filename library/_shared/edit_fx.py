@@ -66,4 +66,21 @@ def _make(name):
     return fx
 
 
-EDIT = {n: _make(n) for n in NAMES}
+class _Later:
+    """An edit effect whose file is read the first time the effect is used. Every compositing process imports this module
+    (up to eight at once), whether the video has an edit effect or not, and two of the files build about 100 MB of
+    full-frame pictures each as they load: loaded up front, that is 230 MB a process for nothing.
+    `__wrapped__` is what inspect.unwrap follows, so pipeline/effect_stamps.py still fingerprints the effect's own code."""
+    takes_props = True
+
+    def __init__(self, name): self.__name__, self._fx = name, None
+
+    @property
+    def __wrapped__(self):
+        if self._fx is None: self._fx = _make(self.__name__)
+        return self._fx
+
+    def __call__(self, img, progress, amount, frame, seed, props=None): return self.__wrapped__(img, progress, amount, frame, seed, props)
+
+
+EDIT = {n: _Later(n) for n in NAMES}
