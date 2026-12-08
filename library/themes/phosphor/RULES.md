@@ -10,6 +10,6 @@ Font roles: head = "Archivo", italic = "Instrument Serif Italic", serif = "Bodon
 - Overlays on a presenter never cover the face; anything bigger is a cutaway.
 - Sample data is labelled illustrative. No invented facts.
 
-- Safe zone: nothing above y 220 or below y 1470, right edge 945 below y 1160 (`library/_shared/safe-zone.json`). Captions sit 18% from the bottom.
+- Safe zone: nothing above y 220 or below y 1470, right edge 945 below y 1160 (`library/_shared/safe-zone.json`). Every caption style stays inside it, at its widest and through its entrance.
 
 Prompt-to-video workflow: the `phosphor` skill (`contentskills_get_skill`).

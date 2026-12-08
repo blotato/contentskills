@@ -29,7 +29,7 @@ Colours and fonts live in the theme's settings only, as roles: paper #EFEDE8 (gr
 - Overlays over footage (category `text`): keyword-slam, highlight-swipe, lower-third, side-text, marquee-band, corner-labels, pip-frame, sticker.
 - More overlays (category `overlays`, 34): type (headline, big-word, pull-quote, type-takeover, cover-field), data (figure, stat-row, progress-rule, swatches), lists (strike-list, index-list), pictures (contact-sheet, storyboard-strip, screen-push, reel-grid, tile-burst), interface (note-card, comment-card, follow-card, margin-note, chat-thread, phone-app), stickers (masthead, folio, tag, timecode, beacon, frame-lines, veil), grid-ground.
 - Charts and 3D: categories `d3`, `three` and `lottie`.
-- Captions: `column` (red chip on the spoken word), `column-paper`, `column-wine`, `rise`, `one-word`, `underline`, `small-caps`. They sit 18% from the bottom, above the app's buttons; keep `"captionPlacement": "fixed"`.
+- Captions: `column` (red chip on the spoken word), `column-paper`, `column-wine`, `rise`, `one-word`, `underline`, `small-caps`. Each one stays inside the app safe zone (most sit 18% from the bottom, above the app's buttons); keep `"captionPlacement": "fixed"`.
 - Transitions: spring punch, card whip, card toss, halftone dissolve, red marker swipe and drop, ticket drop, dot iris, paper tear, calendar tear-off, stamp slam. Effects: press grade, ink grade, pulp grain, red ink pass and the shared lighting effects.
 
 ## Placing them on a presenter (1080x1920)
