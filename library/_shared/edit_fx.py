@@ -22,10 +22,11 @@ element_fx.py. Contract (same as signature.py and element_fx.py): fn(img, progre
 (BGR uint8, source never modified, deterministic, no state carried between frames). `props` is the storyboard effect entry's
 "props"; the pipeline adds `seconds` (the effect's length, default 3) and `fps`. Every option has a default.
 Common prop: label ("/edit layers" style chip at the foot; "" or missing = none). The other options per effect are listed in
-edit-fx/catalog.json. Frames of any size work: the look is drawn at 1080x1920 and scaled to the frame.
+edit-fx/catalog.json; each is a line of text or a list of lines, at most 80 characters a line and 8 lines (more is cut).
+Frames of any size work: the look is drawn at 1080x1920 and scaled to the frame.
 The person is found with lighting.py's person segmenter. Needs Pillow (pipeline/requirements-effects.txt).
 """
-import importlib.util, json, sys
+import importlib.util, inspect, json, sys
 from pathlib import Path
 import cv2
 import numpy as np
@@ -43,6 +44,23 @@ def _load(name):
     return mod
 
 
+TEXT, LINES = 80, 8          # the most one option holds: characters in a line, lines in a list
+
+
+def _option(v, many=None):
+    """One option as the effect files take it: a line of text, or a few lines (`many`: the effect wants a list; None = as given).
+    A storyboard is written by people and agents, and the effects lay text out letter by letter: a 20,000-character line cost
+    neon_storyboard 19 GB. So a line is cut at TEXT characters and a list at LINES lines, a number becomes its text, one line
+    given where lines are wanted becomes a list of one (and the other way round), and anything else (null, an object) is
+    left out, so the effect draws its default."""
+    text = lambda x: isinstance(x, (str, int, float)) and not isinstance(x, bool)
+    if text(v): return [str(v)[:TEXT]] if many else str(v)[:TEXT]
+    if isinstance(v, (list, tuple)):
+        lines = [str(x)[:TEXT] for x in v[:LINES] if text(x)]
+        return ' '.join(lines)[:TEXT] if many is False else lines
+    return None
+
+
 def _make3d(name):
     import edit3d
     return edit3d.make(name)
@@ -55,17 +73,22 @@ def _make(name):
         broken.__name__ = name; broken.takes_props = True
         return broken
     cls, opts, built = mod.Effect, tuple(getattr(mod, 'OPTS', ())), {}
+    # which options are lists of lines, read from the effect's own defaults (title=("I DIDN'T", 'EDIT THIS') is one)
+    many = {k: isinstance(p.default, (list, tuple)) if isinstance(p.default, (str, list, tuple)) else None for k, p in inspect.signature(cls.__init__).parameters.items()}
 
     def fx(img, progress, amount, frame, seed, props=None):
         o = dict(props or {})
         dur = max(.05, float(o.get('seconds', 3.0))); t = progress * dur
-        kw = {'label': str(o.get('label', ''))}
+        kw = {'label': _option(o.get('label'), False) or ''}
         for k in opts:
-            if k in o: kw[k] = o[k]
+            v = _option(o.get(k), many.get(k))
+            if v is not None: kw[k] = v
         key = json.dumps(kw, sort_keys=True)
         if key not in built:
             if len(built) >= 8: built.clear()
-            built[key] = cls(**kw)
+            try: built[key] = cls(**kw)
+            except Exception as err:
+                raise RuntimeError(f'edit effect {name}: these options could not be drawn: {key} ({type(err).__name__}: {err}). Its options are {", ".join(opts)}, each a line of text or a list of lines (library/_shared/edit-fx/catalog.json has an example).') from err
         eff = built[key]
         h0, w0 = img.shape[:2]
         src = img if (w0, h0) == (W, H) else cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA if w0 > W else cv2.INTER_CUBIC)
@@ -80,7 +103,24 @@ def _make(name):
     return fx
 
 
+class _Later:
+    """An edit effect whose file is read the first time the effect is used. Every compositing process imports this module
+    (up to eight at once), whether the video has an edit effect or not, and two of the files build about 100 MB of
+    full-frame pictures each as they load: loaded up front, that is 230 MB a process for nothing.
+    `__wrapped__` is what inspect.unwrap follows, so pipeline/effect_stamps.py still fingerprints the effect's own code."""
+    takes_props = True
+
+    def __init__(self, name): self.__name__, self._fx = name, None
+
+    @property
+    def __wrapped__(self):
+        if self._fx is None: self._fx = _make(self.__name__)
+        return self._fx
+
+    def __call__(self, img, progress, amount, frame, seed, props=None): return self.__wrapped__(img, progress, amount, frame, seed, props)
+
+
+EDIT = {n: _Later(n) for n in NAMES}
 NAMES3D = ('claw_machine', 'foil_inflate', 'gift_unbox', 'glass_shatter', 'block_castle', 'origami_flock', 'domino_platforms')
 
-EDIT = {n: _make(n) for n in NAMES}
 EDIT.update({n: _make3d(n) for n in NAMES3D})
