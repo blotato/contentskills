@@ -2,13 +2,15 @@
 
 Real three.js objects that share the room with the person: in front of the body, behind the hair, throwing shadows on both.
 One file per effect, `<name>.js`, registered by `library/_shared/edit_fx.py` like the other edit effects, so a storyboard
-uses them the same way (`"effects": [{"name": "claw_machine", "start": 4, "end": 7.7, "props": {"word": "PICK ME"}}]`) and people ask
-for them in plain words. Original work.
+uses them the same way (`"effects": [{"name": "claw_machine", "at": 4, "seconds": 3.7, "where": "all", "amount": 1, "props": {"word": "PICK ME"}}]`)
+and people ask for them in plain words. Original work.
 
 ## How a frame is made
 `edit3d.py` (Python, the effect function) starts `server.mjs` once per process. That opens `page.html` in the headless browser
 (the GPU when there is one; `EDIT3D_GL=swiftshader` forces software). Per frame Python writes the shot, the person cut-out (lighting.py's
 segmenter), a small matte and the room with the person filled in, plus where the face is; the page draws, and the screenshot is the frame.
+`server.mjs` hands those pictures to its own page only (each request carries a key no other program has), and it quits, browser
+included, as soon as the render that started it is done, stopped or gone.
 
 Layers, back to front: `#room` (the shot, or the empty room with `room: "plate"`) → `#back` (3D with z<0) → `#clip > #personWrap > #person`
 (the cut-out) → `#front` (3D with z>0), all inside `#shake`. An object that crosses z=0 is cut exactly there.
@@ -36,6 +38,9 @@ Stage3D.define("claw_machine", {
 - Helpers: `Stage3D.roundedBox`, `canvasTex`, `puffGeometry`, `M.spring`, `M.ring`, `M.outBack`, `M.smooth`, ... (stage3d.js).
 - Words and colours are options in `defaults`. Fonts only from `library/themes/*/fonts/files/` (paths relative to this folder); the third item of a
   fonts entry is a weight range ("100 900") or FontFace descriptors ({weight, stretch}).
+- An option reaches the page as one short line of text, whatever the storyboard held (`edit3d.py`): at most 80 characters, a number as its
+  text, a list as its lines joined; an empty one, null or an object is left out, so the default is drawn. A word can still hold a space or
+  be longer than the scene has room for: draw a gap for the space, and let a word that does not fit fail rather than draw nothing.
 - Reflections: the stage lights glossy things with this frame's room. An effect that sets its own `S.scene.environment` in build() keeps it.
 - No network, no CDN, no extra libraries: three.js r160 core (global `THREE`) only.
 
