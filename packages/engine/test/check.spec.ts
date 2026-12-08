@@ -30,6 +30,18 @@ describe('the real example storyboards', () => {
 });
 
 describe('what the checker catches', () => {
+  it('identifies unknown candidate fields and suggests close spellings', () => {
+    const broken = copy(faceless) as Storyboard;
+    const shot = broken.shots[0];
+    Object.assign(shot.candidates[0], { overlays: [], efects: {}, unrelated: true });
+    const label = `Shot "${shot.id}", candidate 1`;
+    expect(check(broken).problems).toEqual([
+      `${label}: unknown field "overlays". Did you mean "overlay"?`,
+      `${label}: unknown field "efects". Did you mean "effect"?`,
+      `${label}: unknown field "unrelated".`,
+    ]);
+  });
+
   it('names a piece, sound or theme that does not exist', () => {
     const broken = copy(faceless) as Storyboard;
     broken.shots[1].candidates[0].background.piece = 'scenes/does-not-exist';
