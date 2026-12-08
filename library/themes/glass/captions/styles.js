@@ -6,6 +6,8 @@
 // above y 1650 of 1920 (the default caption line), and above y 1660, where the app safe zone ends for captions, while a
 // word lands a size too large. A storyboard with "captionPlacement": "fixed" shows the style exactly there.
 // The kinetic styles sit a little higher: an emphasised word is drawn larger about the same middle line.
+// Sideways, every style keeps inside x 35-945, left of the app's buttons: phrases wrap in a lane narrower than the frame
+// by what a word landing a size too large adds, and a long word alone is set smaller.
 import {esc, bare, clamp, eachWord} from '/library/_shared/captions.js';
 
 const white = '#FFFFFF', ink = '#0A0F1C', bone = '#F3F6FB', azure = '#2563EB';      // the theme accent, one step deeper for captions so white type on it passes 4.5:1
@@ -57,7 +59,7 @@ export const styles = [
     group: {maxWords: 1, maxChars: 14},
     css: `.cap-tall-word{bottom:18.5%;font:400 12cqw/1.05 "Inter Tight";color:${white};text-transform:uppercase;text-shadow:${shadow};white-space:nowrap}
           .cap-tall-word i{font-style:normal;display:inline-block}`,
-    render: (p, t) => { const w = p.words[0], e = 1 - Math.pow(1 - clamp((t - w.start) / .5), 4); return `<span style="letter-spacing:${fx(.06 + .3 * (1 - e))}em;margin-right:${fx(-.06 - .3 * (1 - e))}em">${letters(w, t, {scatter: true, len: .24})}</span>`; },
+    render: (p, t) => { const w = p.words[0], e = 1 - Math.pow(1 - clamp((t - w.start) / .5), 4), fit = Math.min(1, 6.5 / Math.max(1, [...bare(w.text)].length)); return `<span style="font-size:${fx(fit)}em;letter-spacing:${fx(.06 + .16 * (1 - e))}em;margin-right:${fx(-.06 - .16 * (1 - e))}em">${letters(w, t, {scatter: true, len: .24})}</span>`; },
   },
   {
     id: 'phrase', name: 'Phrase', font: 'Inter Tight',
@@ -107,13 +109,15 @@ export const styles = [
 const kinetic = (id, name, description, color, glow, block, on) => ({
   id, name, font: 'Inter Tight', description,
   group: {maxWords: 3, maxChars: 16},
-  css: `.cap-${id}{bottom:17.5%;font:800 6.4cqw/1.3 "Inter Tight";color:${color};text-transform:uppercase;letter-spacing:-.008em;text-shadow:${glow}}
+  css: `.cap-${id}{bottom:20%;left:15%;right:15%;font:800 6.4cqw/1.3 "Inter Tight";color:${color};text-transform:uppercase;letter-spacing:-.008em;text-shadow:${glow}}
         .cap-${id} span{display:inline-block;transform-origin:50% 70%;margin:0 .1em}
         .cap-${id} b{font-weight:800;display:inline-block;transform-origin:50% 70%;margin:0 .12em;font-size:1.3em;line-height:1.06;color:${on};text-shadow:none;background:linear-gradient(${block},${block}) left 50%/var(--q) 100% no-repeat;padding:.06em .22em .04em;border-radius:.22em}
         .cap-${id} b.solo{font-size:2.05em;letter-spacing:-.02em}`,
   render: (p, t) => p.words.map(w => {
-    const q = t >= w.start ? up(w, t, .14) : 0, pose = `opacity:${fx(Math.min(1, q * 3))};transform:scale(${fx((w.emph ? 1.5 : 1.28) - (w.emph ? .5 : .28) * q)});filter:blur(${fx((1 - q) * .08)}em)`;
-    return w.emph ? `<b class="${w.solo ? 'solo' : ''}" style="${pose};--q:${fx(up(w, t - .03, .14) * 100)}%">${esc(bare(w.text))}</b>` : `<span style="${pose}">${esc(bare(w.text))}</span>`;
+    const q = t >= w.start ? up(w, t, .14) : 0, pose = `opacity:${fx(Math.min(1, q * 3))};transform:scale(${fx((w.emph ? 1.2 : 1.28) - (w.emph ? .2 : .28) * q)});filter:blur(${fx((1 - q) * .08)}em)`;
+    // an emphasised word is set larger (1.3x, level 2 alone 2.05x), a long one less so, so it lands inside the lane
+    const n = Math.max(1, [...bare(w.text)].length), size = w.solo ? 2.05 * Math.min(1, 5 / n) : 1.3 * Math.min(1, 8 / n);
+    return w.emph ? `<b class="${w.solo ? 'solo' : ''}" style="${pose};font-size:${fx(size)}em;--q:${fx(up(w, t - .03, .14) * 100)}%">${esc(bare(w.text))}</b>` : `<span style="${pose}">${esc(bare(w.text))}</span>`;
   }).join(' '),
 });
 styles.push(
