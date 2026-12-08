@@ -4,6 +4,8 @@
 // where the MIDDLE of the caption goes, not its lower edge. Each value below puts the style's lower edge at or just
 // above y 1650 of 1920 (the default caption line), and above y 1660, where the app safe zone ends for captions, while a
 // word lands a size too large. A storyboard with "captionPlacement": "fixed" shows the style exactly there.
+// Sideways, chalk-loud wraps in a lane narrower than the frame by what a word landing a size too large adds, so it
+// keeps inside x 35-945, left of the app's buttons.
 import {esc, bare, clamp, eachWord} from '/library/_shared/captions.js';
 
 const chalk = '#F5F2E6', yellow = '#F7D95B', slate = '#1F3A30', wood = '#8A6642', ink = '#172C24', paper = '#F4EEDC', tape = '#E9DFB4', marker = '#C77A12';
@@ -47,7 +49,7 @@ export const styles = [
     id: 'chalk-loud', name: 'Chalk loud', font: 'Permanent Marker',
     description: 'One or two words in fat chalk-marker capitals straight on the picture, each landing a size too large; words marked in the storyboard’s "emphasis" are yellow. For hooks and punchlines.',
     group: {maxWords: 2, maxChars: 14},
-    css: `.cap-chalk-loud{bottom:18%;font:400 8.2cqw/1.08 "Permanent Marker";color:${chalk};text-transform:uppercase;text-shadow:${edge}}
+    css: `.cap-chalk-loud{bottom:20%;left:15%;right:15%;font:400 8.2cqw/1.08 "Permanent Marker";color:${chalk};text-transform:uppercase;text-shadow:${edge}}
           .cap-chalk-loud span{display:inline-block;margin:0 .1em;transform-origin:50% 80%}
           .cap-chalk-loud span.e{color:${yellow}}`,
     render: (p, t) => eachWord(p, t, (w, i, on, spoken) => { const q = t >= w.start ? up(w, t, .16) : 0;
