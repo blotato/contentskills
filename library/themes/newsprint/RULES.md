@@ -1,8 +1,10 @@
-# Newsprint rules (and its variants blueprint, notebook, phosphor, stickerbomb)
+# Newsprint rules
 
-Source of truth: each theme's `theme.json` (`colors` and `fonts` as roles, same role names in every variant). `kit.js` reads it (`C`, `F`). Never write a hex or a font name in a piece: use `C.<role>` / `F.<role>`. A new variant is a new `theme.json` plus its own motion and object language, not a recolour.
+Source of truth: `theme.json` (`colors` and `fonts` as roles). `kit.js`, captions, Lottie and python effects read it (`C`, `F`). Never write a hex or a font name in a piece: use `C.<role>` / `F.<role>`. A new look is a new theme with its own motion and object language, not a recolour.
 
-- Structure: ONE `overlays/pieces/world.js` mounted by every shot with `props.base`; one lazy beat scene per idea in `overlays/pieces/sig/<id>.js` (`build(ctx) -> {seek(T), metric(T)}`).
-- Motion model: one beat on screen at a time, camera whip between beats, objects fully in frame on the first frame of their spoken word, every entrance overshoots, lists overflow instead of emptying, one focal object at a time, unique SVG ids via `st.uid()`.
-- Safe zone: nothing above y 220 or below y 1470, right edge 945 below y 1160. Picture zone x 60-1020, y 560-1480.
-- Skill, brief for the scene authors and the overshoot lint: `.claude/skills/newsprint/` (`template/BRIEF-beats.md`, `template/check-overshoot.mjs`).
+- Warm paper ground with grain, ink type, ONE signal red per beat (the key word, a stamp, a circle). White cards with a soft shadow; rubber stamps; red marker circles.
+- Motion model: one focal object at a time, objects fully in frame on the first frame of their spoken word, every entrance overshoots, lists overflow instead of emptying, unique SVG ids via `st.uid()`.
+- Safe zone: nothing above y 220 or below y 1470, right edge 945 below y 1160 (`library/_shared/safe-zone.json`). Captions sit 18% from the bottom.
+- Sample data is labelled illustrative. No invented facts.
+
+Prompt-to-video workflow: the `newsprint` skill (`contentskills_get_skill`).
