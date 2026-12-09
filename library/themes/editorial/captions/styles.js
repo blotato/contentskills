@@ -7,6 +7,9 @@
 // where the MIDDLE of the caption goes. Each style keeps its lower edge above y 1660 of 1920, where the app safe zone
 // ends for captions (rise counts the word still under the baseline), and inside x 135-945, left of the app's buttons,
 // so a storyboard with "captionPlacement": "fixed" shows it there. A long word in one-word is set smaller to fit.
+// Each also starts below y 1470, as low as a graphic's words may reach (the text safe zone), so a caption does not run
+// into a title card: big type stays on one line, two lines only in smaller type, and an entrance or an emphasised word
+// grows inside that band (y 1470-1660).
 import {esc, bare, clamp, activeIndex} from '/library/_shared/captions.js';
 
 import TOK from '/library/themes/editorial/theme.json' with {type: 'json'};   // the single source of colours and fonts
@@ -38,7 +41,7 @@ export const styles = [
   {
     id: 'rise', name: 'Rise', font: 'Instrument Serif', group: {maxWords: 3, maxChars: 20},
     description: 'Each word rises from behind the baseline as it is spoken (a masked reveal, the theme\'s headline move) on an aubergine box that is already the full width of the phrase. Emphasised words are italic blush.',
-    css: `.cap-rise{bottom:21%;font:400 7cqw/1.1 ${serif};color:${PAPER}}
+    css: `.cap-rise{bottom:20.5%;font:400 7cqw/1.1 ${serif};color:${PAPER}}
           .cap-rise>span{display:inline-block;background:${INK};padding:.12em .42em .2em;border-radius:.07em}
           .cap-rise u{text-decoration:none;display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.12em;margin-bottom:-.12em}
           .cap-rise i{font-style:normal;display:inline-block}.cap-rise i.e{font-family:${ital};color:${BLUSH}}`,
