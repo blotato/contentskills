@@ -5,6 +5,9 @@
 // where the MIDDLE of the caption goes. Each style keeps inside x 35-945 (left of the app's buttons) and sits high
 // enough that its longest phrase ends above y 1660, where the app safe zone ends for captions, so a storyboard with
 // "captionPlacement": "fixed" shows it there. A long word, alone or landing with wide tracking, is set smaller to fit.
+// Each also starts below y 1470, as low as a graphic's words may reach (the text safe zone), so a caption does not run
+// into a title card: big type stays on one line, two lines only in smaller type, and an entrance or an emphasised word
+// grows inside that band (y 1470-1660).
 import {esc, bare, clamp, eachWord, activeIndex} from '/library/_shared/captions.js';
 
 const CORE = '#f5f3ff', RED = '#ff2e40', BLUE = '#286eff', LILAC = '#f0d6f2', DIM = '#8a9696';
@@ -21,7 +24,7 @@ export const styles = [
     id: 'landing', name: 'Landing', font: 'Michroma',
     description: 'Tracked Michroma capitals. Each word lands as it is spoken: saturated orange, burning through red, cooling to white while its tracking closes in. The theme default.',
     group: {maxWords: 3, maxChars: 14},
-    css: `.cap-landing{bottom:20.5%;left:20%;right:20%;font:400 5cqw/1.6 Michroma;color:${CORE};text-transform:uppercase}
+    css: `.cap-landing{bottom:18.5%;left:20%;right:20%;font:400 5cqw/1.6 Michroma;color:${CORE};text-transform:uppercase}
           .cap-landing span{display:inline-block;padding:0 .14em}`,
     render: (p, t) => eachWord(p, t, (w, i, on, said) => {
       const a = said ? ease((t - w.start) / .55) : 0, k = clamp((a - .2) / .8), col = land(k), fit = Math.min(1, 8 / Math.max(1, [...bare(w.text)].length));
@@ -32,7 +35,7 @@ export const styles = [
     id: 'echo', name: 'Echo', font: 'Michroma',
     description: 'White Michroma capitals split like the lines: a red echo up-left and a blue one down-right, with a lilac glow. The spoken word is brightest; the rest of the phrase waits dim.',
     group: {maxWords: 4, maxChars: 16},
-    css: `.cap-echo{bottom:19.5%;left:12.5%;right:12.5%;font:400 5.2cqw/1.6 Michroma;color:${CORE};text-transform:uppercase;letter-spacing:.2em}
+    css: `.cap-echo{bottom:18.5%;left:12.5%;right:12.5%;font:400 5.2cqw/1.6 Michroma;color:${CORE};text-transform:uppercase;letter-spacing:.2em}
           .cap-echo span{display:inline-block;padding:0 .1em;text-shadow:${edge()}}
           .cap-echo span.on{text-shadow:${echo()},${edge('rgba(240,214,242,.7)')}}`,
     render: (p, t) => eachWord(p, t, (w, i, on, said) => `<span class="${on ? 'on' : ''}" style="opacity:${on ? 1 : said ? .85 : .4}">${esc(bare(w.text))}</span>`),
@@ -41,7 +44,7 @@ export const styles = [
     id: 'light-underline', name: 'Light underline', font: 'Michroma',
     description: 'Calm white capitals with a line of light under the spoken word: a white core with red and blue echoes, drawing out from the word\'s centre as it starts.',
     group: {maxWords: 4, maxChars: 18},
-    css: `.cap-light-underline{bottom:19.5%;left:12.5%;right:12.5%;font:400 5cqw/1.9 Michroma;color:${CORE};text-transform:uppercase;letter-spacing:.2em}
+    css: `.cap-light-underline{bottom:18.5%;left:12.5%;right:12.5%;font:400 4.54cqw/1.9 Michroma;color:${CORE};text-transform:uppercase;letter-spacing:.2em}
           .cap-light-underline span{display:inline-block;position:relative;padding:0 .12em;text-shadow:${edge()}}
           .cap-light-underline i{position:absolute;left:50%;bottom:.05em;height:.06em;background:${CORE};transform:translateX(-50%);box-shadow:-.04em -.04em 0 ${RED},.04em .04em 0 ${BLUE},0 0 .3em ${LILAC}}`,
     render: (p, t) => eachWord(p, t, (w, i, on) => `<span>${esc(bare(w.text))}${on ? `<i style="width:${(ease((t - w.start) / .35) * 88).toFixed(1)}%"></i>` : ''}</span>`),
