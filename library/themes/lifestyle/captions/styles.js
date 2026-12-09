@@ -5,6 +5,9 @@
 // where the MIDDLE of the caption goes. Each style keeps inside x 35-945 (left of the app's buttons) and sits high
 // enough that its longest phrase ends above y 1660, where the app safe zone ends for captions, so a storyboard with
 // "captionPlacement": "fixed" shows it there. A long word alone is set smaller to fit.
+// Each also starts below y 1470, as low as a graphic's words may reach (the text safe zone), so a caption does not run
+// into a title card: big type stays on one line, two lines only in smaller type, and an entrance or an emphasised word
+// grows inside that band (y 1470-1660).
 import {esc, bare, clamp, eachWord} from '/library/_shared/captions.js';
 
 const paper = '#E8F1DA', cream = '#F5F8E9', ink = '#2B221C', leaf = '#6CAE48', sun = '#E9B44C';
@@ -35,8 +38,8 @@ export const styles = [
   {
     id: 'wide-caps', name: 'Wide caps', font: 'Montserrat',
     description: 'Wide-tracked caps in cream; the spoken word sits in a leaf-green pill that fades in.',
-    group: {maxWords: 3, maxChars: 15},
-    css: `.cap-wide-caps{bottom:19.5%;left:12.5%;right:12.5%;font:800 5.3cqw/1.75 Montserrat;color:${cream};text-transform:uppercase;letter-spacing:.14em;text-shadow:${shadow}}
+    group: {maxWords: 3, maxChars: 12},
+    css: `.cap-wide-caps{bottom:18.5%;left:12.5%;right:12.5%;font:800 5.3cqw/1.75 Montserrat;color:${cream};text-transform:uppercase;letter-spacing:.14em;text-shadow:${shadow}}
           .cap-wide-caps span{display:inline-block;padding:.12em .34em .12em .48em;border-radius:9em}
           .cap-wide-caps span.on{color:${ink};text-shadow:none}`,
     render: (p, t) => eachWord(p, t, (w, i, on) => on ? `<span class="on" style="background:rgba(108,174,72,${fx(up(w, t, .18))})">${esc(bare(w.text))}</span>` : `<span>${esc(bare(w.text))}</span>`),
@@ -44,16 +47,16 @@ export const styles = [
   {
     id: 'serif-note', name: 'Serif note', font: 'Instrument Serif Italic',
     description: 'A large serif italic in cream that builds word by word, each one fading up softly. For quiet, elegant lines.',
-    group: {maxWords: 4, maxChars: 22},
-    css: `.cap-serif-note{bottom:20.5%;left:12.5%;right:12.5%;font:400 9.2cqw/1.12 "Instrument Serif Italic";color:${cream};letter-spacing:-.01em;text-shadow:${shadow}}
+    group: {maxWords: 4, maxChars: 14},
+    css: `.cap-serif-note{bottom:18.8%;left:12.5%;right:12.5%;font:400 9.2cqw/1.12 "Instrument Serif Italic";color:${cream};letter-spacing:-.01em;text-shadow:${shadow}}
           .cap-serif-note span{display:inline-block}`,
     render: (p, t) => eachWord(p, t, w => { const q = up(w, t, .4); return `<span style="opacity:${fx(q)};transform:translateY(${fx((1 - q) * .14)}em)">${esc(bare(w.text))}</span>`; }),
   },
   {
     id: 'handwritten', name: 'Handwritten', font: 'Caveat',
     description: 'A handwritten note in cream, tilted slightly; a sun-yellow marker stroke draws under the spoken word.',
-    group: {maxWords: 4, maxChars: 22},
-    css: `.cap-handwritten{bottom:21%;left:13%;right:13%;font:700 10cqw/1.05 Caveat;color:${cream};text-shadow:${shadow};rotate:-2.5deg}
+    group: {maxWords: 4, maxChars: 16},
+    css: `.cap-handwritten{bottom:18.4%;left:13%;right:13%;font:700 10cqw/1.05 Caveat;color:${cream};text-shadow:${shadow};rotate:-2.5deg}
           .cap-handwritten b{font-weight:700;background:linear-gradient(${sun},${sun}) left 88%/var(--q) .13em no-repeat;border-radius:.1em}
           .cap-handwritten i{font-style:normal;opacity:.6}`,
     render: (p, t) => eachWord(p, t, (w, i, on, spoken) => on ? `<b style="--q:${fx(up(w, t, .25) * 100)}%">${esc(bare(w.text))}</b>` : spoken ? esc(bare(w.text)) : `<i>${esc(bare(w.text))}</i>`),
