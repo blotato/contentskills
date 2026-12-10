@@ -221,7 +221,9 @@ export function Settings({
               <Copy value={mcpUrl} />
             </Group>
             <Text size="sm" c="dimmed">
-              In Claude Code:
+              {local
+                ? 'Claude Code offers this connection when you open it in the ContentSkills folder. If you open it in another folder, run the command below.'
+                : 'In Claude Code:'}
             </Text>
             <Group gap="xs">
               <Code style={{ overflowWrap: 'anywhere' }}>{command}</Code>
