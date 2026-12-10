@@ -10,8 +10,11 @@
 // motion. `off` renders with no captions at all.
 // The draft page is loaded once; the playhead is stepped frame by frame (window.draft.seek is a pure function
 // of t, the piece contract) and each frame is captured with Page.captureScreenshot — the same two calls the
-// stock combiner makes, minus everything around them. Frames are streamed straight into ffmpeg, which lays
-// them over the footage; the sound pass afterwards is the stock one (pipeline/sounds.py), so the mix matches.
+// stock combiner makes, minus everything around them. Frames where nothing is drawn (no overlay on screen,
+// and no caption phrase in browser mode) are not captured at all: one blank picture is fed in their place,
+// which is safe because seek is a pure function of t — a skipped visit cannot change a later frame.
+// Frames are streamed straight into ffmpeg, which lays them over the footage; the sound pass afterwards
+// is the stock one (pipeline/sounds.py), so the mix matches.
 // Output: projects/<project>/out/lean/cut.mp4 (out/cut.mp4 is never touched). --frames-dir writes the raw
 // graphics PNGs instead (frame layers included), for diffing against the stock pipeline or stock compositing.
 // Not yet supported for the ffmpeg composite (use --frames-dir + the stock make there): layouts, zooms,
@@ -25,7 +28,7 @@ import {buildFootageTimeline, DEFAULT_THEME} from './timeline.js';
 import {openDraft} from './browser.mjs';
 import {effectsPython} from './tools.mjs';
 import {houseLufs, settings} from './settings.mjs';
-import {buildAss, fontsDirFor, resolveLook} from './captions-simple.mjs';
+import {buildAss, captionWindows, fontsDirFor, inWindows, mergeWindows, resolveLook} from './captions-simple.mjs';
 
 const args = process.argv.slice(2), valued = ['--scale', '--from', '--to', '--frames-dir', '--out', '--captions'];
 const value = name => args.includes(name) ? args[args.indexOf(name) + 1] : undefined;
@@ -95,13 +98,33 @@ try {
   if (framesDir) mkdirSync(framesDir, {recursive: true}); else mkdirSync(dirname(output), {recursive: true});
   console.log(`Lean render · ${project} · ${(count / fps).toFixed(1)}s · ${count} frames at ${W}x${H}${framesDir ? ' · frames to ' + framesDir : ''}`);
 
-  // The look of this video's captions, read once: the subtitle builder below uses it.
+  // The look of this video's captions, read once: the subtitle builder below uses it, and so does the
+  // window maths here (the caption style decides how the words group into phrases).
   const theme = storyboard.theme ?? DEFAULT_THEME;
   const look = storyboard.captions ? resolveLook({root, theme, storyboard, settingsBottom: settings().captions?.bottom, width: W, height: H}) : null;
 
+  // The stretches with anything drawn on them: each overlay's own window, plus — when the page draws
+  // the captions (browser mode) — the stretches a caption phrase is on screen. Outside them the
+  // graphics layer is empty. A caption track can restyle or hide the captions stretch by stretch in
+  // ways this does not model, so with one present the captions count as always on.
+  const windows = mergeWindows([
+    ...timeline.overlays.map(o => [o.start, o.end]),
+    ...(capMode === 'browser' && look
+      ? (storyboard.captionTrack?.length ? [[0, timeline.duration]] : captionWindows(words, {maxWords: look.maxWords, maxChars: look.maxChars}))
+      : []),
+  ]);
+
   // ----- the draw: one page, stepped frame by frame -----
   const t0 = performance.now();
-  let seekMs = 0, shotMs = 0, pictures = 0;
+  let seekMs = 0, shotMs = 0, pictures = 0, skipped = 0, blank = null;
+  // One blank (fully transparent) picture at the frame size, made once by ffmpeg and reused for every
+  // skipped frame: the encoder still gets a picture per frame, it is just not photographed.
+  const blankPng = async () => blank ??= await new Promise((ok, bad) => {
+    const ff = spawn('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `color=c=black@0.0:s=${W}x${H},format=rgba`, '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', 'pipe:1'], {stdio: ['ignore', 'pipe', 'inherit']});
+    const chunks = []; ff.stdout.on('data', d => chunks.push(d));
+    ff.on('error', bad);
+    ff.on('exit', code => code === 0 && chunks.length ? ok(Buffer.concat(chunks)) : bad(Error('Could not make the blank frame (ffmpeg code ' + code + ').')));
+  });
   const draft = await openDraft(project, {width, height, scale, transparent: true, captions: capMode === 'browser' ? undefined : 'off'});
   const loadMs = performance.now() - t0;
   let encoder = null, encoded = null, staging = null, tempDir = null;
@@ -156,6 +179,16 @@ try {
     try {
       for (let frame = from; frame < to; frame++) {
         const layers = need(frame), shotBefore = shotMs, t = performance.now();
+        const time = Math.max(0, Math.min(timeline.duration, frame / fps));
+        if (!layers.under && !layers.person && !inWindows(windows, time)) {
+          // Nothing is drawn at this moment: no seek, no screenshot — the blank picture instead.
+          const data = await blankPng();
+          if (framesDir) writeFileSync(join(framesDir, String(frame).padStart(5, '0') + '.png'), data);
+          else await feed(data);
+          skipped++;
+          if ((frame - from + 1) % 60 === 0) process.stdout.write(`\r  drawing ${frame - from + 1}/${count}`);
+          continue;
+        }
         const shoot = async () => { const s = performance.now(); const data = await draft.screenshot(); shotMs += performance.now() - s; pictures++; return data; };
         await draft.evaluate(`window.draft.seek(${frame / fps})`);
         if (!layers.under && !layers.person) {
@@ -177,13 +210,13 @@ try {
     } finally { await draft.close(); }
     const drawMs = performance.now() - t0 - loadMs;
     process.stdout.write('\r' + ' '.repeat(40) + '\r');
-    console.log(`Graphics: drew ${count} frames (${pictures} pictures) in ${since(t0)} — page load ${(loadMs / 1000).toFixed(1)}s, draw ${(drawMs / 1000).toFixed(1)}s (${(count / (drawMs / 1000)).toFixed(1)} fps), of which screenshots ${(shotMs / 1000).toFixed(1)}s and seeks ${(seekMs / 1000).toFixed(1)}s`);
+    console.log(`Graphics: drew ${count} frames (${pictures} pictures) in ${since(t0)} — page load ${(loadMs / 1000).toFixed(1)}s, draw ${(drawMs / 1000).toFixed(1)}s (${(count / (drawMs / 1000)).toFixed(1)} fps), of which screenshots ${(shotMs / 1000).toFixed(1)}s and seeks ${(seekMs / 1000).toFixed(1)}s${skipped ? `; skipped ${skipped} empty frame(s)` : ''}`);
     if (framesDir) {
       if (capMode === 'ass') {      // frames only, no composite: the subtitle file goes beside them, for the stock composite or a manual burn-in
         writeFileSync(join(framesDir, 'captions.ass'), buildAss(words, look, {offset: from / fps, until: count / fps}));
         console.log(`Captions: wrote ${join(framesDir, 'captions.ass')}`);
       }
-      console.log(`Wrote ${pictures} PNG(s) to ${framesDir} in ${since(t0)} total.`); process.exit(0);
+      console.log(`Wrote ${pictures + skipped} PNG(s) to ${framesDir} in ${since(t0)} total.`); process.exit(0);
     }
 
     encoder.stdin.end(); await encoded;

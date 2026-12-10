@@ -140,6 +140,31 @@ export function resolveLook({root, theme, storyboard, settingsBottom, width, hei
   return look;
 }
 
+/**
+ * The stretches when a caption phrase is on screen, as [start, end] pairs in seconds — the page's
+ * own test (phraseAt in library/_shared/captions.js): a phrase shows from its first word until the
+ * next phrase starts, or a short beat after its last word. lean-make uses this to know which frames
+ * the page actually draws captions on.
+ */
+export function captionWindows(words, group) {
+  return phrases(words, group).map(p => [p.start, p.end]);
+}
+
+/** Merge overlapping or touching [start, end] windows into the smallest covering list, in order. */
+export function mergeWindows(list) {
+  const sorted = list.filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  const out = [];
+  for (const [a, b] of sorted) {
+    const last = out.at(-1);
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else out.push([a, b]);
+  }
+  return out;
+}
+
+/** Is time t inside any of the windows? */
+export const inWindows = (windows, t) => windows.some(([a, b]) => t >= a && t < b);
+
 /** The folder with the theme's own font files, for ffmpeg's subtitles filter (`fontsdir`), when it has one. */
 export function fontsDirFor(root, theme) {
   const dir = join(root, 'library', 'themes', theme, 'fonts', 'files');

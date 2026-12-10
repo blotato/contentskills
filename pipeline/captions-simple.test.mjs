@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {assColour, buildAss, readThemeStyle, resolveLook} from './captions-simple.mjs';
+import {assColour, buildAss, captionWindows, inWindows, mergeWindows, readThemeStyle, resolveLook} from './captions-simple.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const words = [
@@ -49,7 +49,17 @@ test('position top uses alignment 8, bottom uses alignment 2', () => {
   assert.ok(bottom.includes(',2,60,60,'));
 });
 
+test('mergeWindows merges overlapping and touching windows, drops empty ones', () => {
+  assert.deepEqual(mergeWindows([[4, 6], [0, 2], [2, 3], [9, 9], [5, 8]]), [[0, 3], [4, 8]]);
+  assert.deepEqual(mergeWindows([]), []);
+});
 
+test('captionWindows covers a phrase until the next phrase starts, and inWindows reads them', () => {
+  const wins = captionWindows(words, {maxWords: 3, maxChars: 12});
+  assert.equal(wins[0][0], 0);                       // first phrase starts with the first word
+  assert.ok(inWindows(wins, 0.4));                   // mid-phrase: a caption is on screen
+  assert.ok(!inWindows(wins, 60));                   // long after the last word: nothing drawn
+});
 
 test('authored data cannot break the file: a comma in a font name, a word instead of a size', () => {
   const look = resolveLook({root, theme: 'modern', storyboard: {captions: 'heavy', simpleCaptions: {size: 'big'}}, width: 1080, height: 1920});
