@@ -7,8 +7,11 @@ import {join} from 'node:path';
 import {start} from '../dashboard/serve.mjs';
 import {browserBinary} from './tools.mjs';
 
+/** How much of Chrome's own output is kept, to report why it stopped. */
+const CHROME_LOG_KEEP = 4000;
+
 /**
- * @returns {evaluate(js), screenshot() -> Buffer (JPEG, or PNG with alpha when `transparent`), close()}
+ * @returns {evaluate(js), screenshot() -> Buffer (JPEG, or PNG with alpha when `transparent`), pid (Chrome's), close()}
  * The page is the draft player in render mode: window.draft.seek(t) and window.draft.view(shot, n).
  */
 export async function openDraft(project, {width, height, scale = 1, cut = 'all', transparent = false}) {
@@ -24,17 +27,29 @@ export async function openDraft(project, {width, height, scale = 1, cut = 'all',
       console.warn(`Could not remove temporary Chrome profile: ${error.message}`);
     }
   };
+  // Chrome's own messages, kept (the last few thousand characters) to say why it stopped if it stops while drawing.
+  let log = '';
+  chrome.stderr.on('data', chunk => { log = (log + chunk).slice(-CHROME_LOG_KEEP); });
   try {
     let late;      // cleared once Chrome answers: a timer left running keeps the whole script alive for its 20 s after the work is done
     const wsUrl = await new Promise((ok, bad) => {
-      let log = '';
-      chrome.stderr.on('data', chunk => { log += chunk; const m = /DevTools listening on (ws:\/\/\S+)/.exec(log); if (m) ok(m[1]); });
+      chrome.stderr.on('data', () => { const m = /DevTools listening on (ws:\/\/\S+)/.exec(log); if (m) ok(m[1]); });
       chrome.on('exit', () => bad(Error('Chrome exited before it was ready:\n' + log)));
       late = setTimeout(() => bad(Error('Chrome did not start within 20s')), 20000);
     }).finally(() => clearTimeout(late));
     const socket = new WebSocket(wsUrl), pending = new Map();
-    let nextId = 0;
+    let nextId = 0, gone = null;
+    // If Chrome or its connection goes away while a frame is being drawn, every request still waiting fails at once
+    // (a waiter nobody answers would hold the whole make forever), and so does every request after it.
+    const lost = why => {
+      if (gone) return;
+      gone = Error(`Chrome stopped while drawing the draft (${why}).${log.trim() ? '\nChrome said:\n' + log.trim() : ''}`);
+      for (const waiter of pending.values()) waiter.bad(gone);
+      pending.clear();
+    };
+    chrome.on('exit', (code, signal) => lost(signal ? `stopped by ${signal}` : `exit code ${code}`));
     await new Promise((ok, bad) => { socket.onopen = ok; socket.onerror = () => bad(Error('Could not connect to Chrome')); });
+    socket.onclose = () => lost('its connection closed');
     const errors = [];      // uncaught errors on the page, reported if it never gets ready
     socket.onmessage = event => {
       const message = JSON.parse(event.data), waiter = pending.get(message.id);
@@ -43,7 +58,10 @@ export async function openDraft(project, {width, height, scale = 1, cut = 'all',
       pending.delete(message.id);
       message.error ? waiter.bad(Error(message.error.message)) : waiter.ok(message.result);
     };
-    const send = (method, params = {}, sessionId) => new Promise((ok, bad) => { const id = ++nextId; pending.set(id, {ok, bad}); socket.send(JSON.stringify({id, method, params, sessionId})); });
+    const send = (method, params = {}, sessionId) => new Promise((ok, bad) => {
+      if (gone) return bad(gone);
+      const id = ++nextId; pending.set(id, {ok, bad}); socket.send(JSON.stringify({id, method, params, sessionId}));
+    });
     const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
     const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
     const page = (method, params) => send(method, params, sessionId);
@@ -62,6 +80,6 @@ export async function openDraft(project, {width, height, scale = 1, cut = 'all',
       await new Promise(r => setTimeout(r, 200));
     }
     const screenshot = async () => Buffer.from((await page('Page.captureScreenshot', transparent ? {format: 'png'} : {format: 'jpeg', quality: 92})).data, 'base64');
-    return {evaluate, screenshot, close: async () => { socket.close(); await close(); }};
+    return {evaluate, screenshot, pid: chrome.pid, close: async () => { socket.close(); await close(); }};
   } catch (error) { await close(); throw error; }
 }
