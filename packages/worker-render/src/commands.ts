@@ -25,6 +25,9 @@ export const TRIAL_SCRIPT = 'trial-script.txt';
  * The jobs that take seconds and little of the machine: pictures of a storyboard, a look at a page, a small change to
  * what is already made. On one computer they have a line of their own, so they never wait behind a video being made.
  */
+/** A music clip's subject box, "x,y,w,h" as fractions of the frame: the same pattern as the job input in api-schema. */
+const SUBJECT = /^(0(\.[0-9]{1,4})?|1(\.0{1,4})?)(,(0(\.[0-9]{1,4})?|1(\.0{1,4})?)){3}$/;
+
 const QUICK_KINDS: ReadonlySet<JobKind> = new Set<JobKind>(['stills', 'sketch', 'frames', 'footage', 'pace', 'undo', 'trim', 'clip', 'example', 'template', 'carousel']);
 export const isQuickKind = (kind: JobKind) => QUICK_KINDS.has(kind);
 
@@ -87,7 +90,9 @@ export function commandsFor(kind: JobKind, context: { project: string; input: Re
     case 'footage':
       // A clip that is already edited (or too short to cut) goes in as it is; the open-source command records that in the storyboard.
       if (context.input.uncut === true) {
-        return [{ label: 'Preparing the footage', script: 'footage.mjs', args: [project, inProject(String(context.input.video)), ...(context.theme && /^[a-z0-9][a-z0-9-]{0,39}$/.test(context.theme) ? ['--theme', context.theme] : []), '--uncut'] }];
+        // A music clip (no face, no speech) keeps the subject box clear instead of a face; the box is checked again here, as it becomes an argument.
+        const subject = context.input.music === true && typeof context.input.subject === 'string' && SUBJECT.test(context.input.subject) ? ['--music', '--subject', context.input.subject] : [];
+        return [{ label: 'Preparing the footage', script: 'footage.mjs', args: [project, inProject(String(context.input.video)), ...(context.theme && /^[a-z0-9][a-z0-9-]{0,39}$/.test(context.theme) ? ['--theme', context.theme] : []), '--uncut', ...subject] }];
       }
       return [
         {

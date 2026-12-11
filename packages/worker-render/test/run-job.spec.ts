@@ -542,6 +542,8 @@ describe('what each job runs', () => {
     expect(run('cut', { raw: 'raw/take.mp4', gap: 0.2, padEnd: 0.3, tight: 70, lufs: -16, drop: '12-15', sounds: '12.3-12.9,40-40.6' })).toEqual(['cut.mjs video projects/video/raw/take.mp4 --gap 0.2 --pad-end 0.3 --tight 70 --lufs -16 --drop 12-15 --sounds 12.3-12.9,40-40.6']);
     expect(run('cut', { relevel: true, lufs: -14 })).toEqual(['cut.mjs video --relevel --lufs -14']);
     expect(run('footage', { uncut: true, video: 'raw/edited.mp4' })).toEqual(['footage.mjs video projects/video/raw/edited.mp4 --theme glass --uncut']);
+    expect(run('footage', { uncut: true, video: 'raw/set.mp4', music: true, subject: '0.05,0.02,0.9,0.62' })).toEqual(['footage.mjs video projects/video/raw/set.mp4 --theme glass --uncut --music --subject 0.05,0.02,0.9,0.62']);
+    expect(run('footage', { uncut: true, video: 'raw/set.mp4', music: true, subject: '--list' })).toEqual(['footage.mjs video projects/video/raw/set.mp4 --theme glass --uncut']);
     expect(run('voice', { recording: 'voice/take.wav', shots: ['hook', 'two'], accept: ['three'], list: true })).toEqual(['voice.mjs video --from projects/video/voice/take.wav --shot hook,two --accept three --list']);
     expect(run('frames', { mode: 'run', from: 3, to: 6 })).toEqual(['frames.mjs video --from 3 --to 6 --fps 6']);
     expect(run('lean', { from: 2, to: 9, noSound: true })).toEqual(['lean-make.mjs video --from 2 --to 9 --no-sound']);

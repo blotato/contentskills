@@ -116,6 +116,10 @@ export const jobs = {
         /** For `footage`: start from a clip that is already edited or too short to cut, instead of a cut take. Needs `video`. */
         uncut: Type.Optional(Type.Boolean()),
         video: Type.Optional(Type.String({ pattern: '^(raw|assets|voice)(/[A-Za-z0-9_][A-Za-z0-9_-]{0,80}){0,3}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\\.(mp4|mov|m4v|webm|wav|mp3|m4a)$' })),
+        /** For `footage` with `uncut`: a clip with no face and no speech (a track card, a DJ set): nothing is transcribed or captioned. Needs `subject`. */
+        music: Type.Optional(Type.Boolean()),
+        /** For `footage` with `music`: the part of the vertical frame to keep clear, "x,y,w,h" as fractions from 0 to 1. */
+        subject: Type.Optional(Type.String({ pattern: '^(0(\\.[0-9]{1,4})?|1(\\.0{1,4})?)(,(0(\\.[0-9]{1,4})?|1(\\.0{1,4})?)){3}$' })),
         /** For `voice` from a recording: only these shots, or take these shots as heard. With `list`, only print the plan. */
         shots: Type.Optional(Type.Array(Type.String({ pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,60}$' }), { minItems: 1, maxItems: 60 })),
         accept: Type.Optional(Type.Array(Type.String({ pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,60}$' }), { minItems: 1, maxItems: 60 })),

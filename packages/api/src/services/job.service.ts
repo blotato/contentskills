@@ -34,6 +34,8 @@ export interface JobInput {
   relevel?: boolean;
   uncut?: boolean;
   video?: string;
+  music?: boolean;
+  subject?: string;
   shots?: string[];
   accept?: string[];
   noCache?: boolean;
@@ -177,6 +179,9 @@ export function makeJobService(deps: {
         if (!input.raw) return missing('A cut needs "raw": the uploaded take to clean, for example "raw/take.mp4".');
         return (await uploaded(userId, name, input.raw)) ? null : missing(`There is no uploaded file at ${input.raw}. Upload the take first.`);
       case 'footage':
+        if (input.subject && !input.music) return missing('"subject" is only for a music clip: add "music": true, or leave "subject" out and the face is found for you.');
+        if (input.music && !input.uncut) return missing('A music clip goes in as it is: add "uncut": true and "video", the uploaded clip.');
+        if (input.music && !input.subject) return missing('A music clip needs "subject": the part of the vertical frame to keep clear (the record art), "x,y,w,h" as fractions, for example "0.1,0.05,0.8,0.6".');
         if (input.uncut) {
           if (!input.video) return missing('Footage from a clip that is already edited needs "video": the uploaded clip, for example "raw/edited.mp4".');
           return (await uploaded(userId, name, input.video)) ? null : missing(`There is no uploaded file at ${input.video}. Upload the clip first.`);

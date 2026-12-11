@@ -208,6 +208,11 @@ describe('jobs that stop without finishing', () => {
     expect(await start('newer', { kind: 'qa' })).toMatchObject({ status: 422, error: { message: expect.stringContaining('"preview": true') } });
     expect((await start('newer', { kind: 'transcribe', file: '../../etc/passwd.mp4' })).status).toBe(400);
     expect((await start('newer', { kind: 'footage', uncut: true, video: '--theme' })).status).toBe(400);
+    expect(await start('newer', { kind: 'footage', uncut: true, video: 'raw/set.mp4', music: true })).toMatchObject({ status: 422, error: { message: expect.stringContaining('"subject"') } });
+    expect(await start('newer', { kind: 'footage', music: true, subject: '0,0,1,0.6' })).toMatchObject({ status: 422, error: { message: expect.stringContaining('"uncut": true') } });
+    expect(await start('newer', { kind: 'footage', uncut: true, video: 'raw/set.mp4', subject: '0,0,1,0.6' })).toMatchObject({ status: 422, error: { message: expect.stringContaining('"music": true') } });
+    expect((await start('newer', { kind: 'footage', uncut: true, video: 'raw/set.mp4', music: true, subject: '-1,0,1,1' })).status).toBe(400);
+    expect((await start('newer', { kind: 'footage', uncut: true, video: 'raw/set.mp4', music: true, subject: '0,0,1.5,1' })).status).toBe(400);
     expect((await start('newer', { kind: 'voice', recording: 'voice/take.wav', shots: ['a,--list'] })).status).toBe(400);
     expect((await start('newer', { kind: 'qa', preview: true })).ok).toBe(true);
   });

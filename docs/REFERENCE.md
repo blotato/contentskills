@@ -213,6 +213,12 @@ Job kind `transcribe` with `"file"` does only that: it writes `transcript-<file 
 `contentskills_get_words {name}` and `contentskills_save_words {name, words}` (the whole list, in order); that is also
 how you supply a transcript of your own.
 
+**Music mode.** A clip with no face and no speech (a track card, a DJ set) is prepared with
+`contentskills_start_job {name, kind: "footage", uncut: true, video: "raw/<file>", music: true, subject: "x,y,w,h"}`
+(locally `node pipeline/footage.mjs <name> <clip> --music --subject x,y,w,h`): the box, as fractions of the vertical
+frame, is kept clear like a face; nothing is transcribed or captioned; the starter storyboard has
+`"footage": {"music": true, "uncut": true}`, `"autoSounds": false` and no visual plan. See the make-video skill.
+
 **A raw recording gets cleaned up first.** Job kind `cut` turns the take as shot into a tight clip and
 writes everything into the project's `edit/`:
 

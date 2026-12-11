@@ -116,6 +116,8 @@ const startJob = defineTool({
       lufs: Type.Optional(Type.Number({ description: 'For "cut": --lufs, the loudness to level to (default -14).' })),
       uncut: Type.Optional(Type.Boolean({ description: 'For "footage": true starts from a clip that is already edited or too short to cut (npm run footage -- --uncut); needs "video".' })),
       video: Type.Optional(Type.String({ description: 'For "footage" with "uncut": the uploaded clip, for example "raw/edited.mp4".' })),
+      music: Type.Optional(Type.Boolean({ description: 'For "footage" with "uncut": true for a clip with no face and no speech (a track card, a DJ set; npm run footage -- --music). Nothing is transcribed or captioned, no sounds are added over the track, and "subject" is kept clear instead of a face. Needs "subject".' })),
+      subject: Type.Optional(Type.String({ description: 'For "footage" with "music": the part of the vertical 1080x1920 frame to keep clear (the record art), "x,y,w,h" as fractions from 0 to 1, for example "0.05,0.02,0.9,0.62". Measure it on a frame; do not guess.' })),
       shots: Type.Optional(Type.Array(Type.String(), { description: 'For "voice" with "recording": only these shot ids (--shot), for lines recorded again.' })),
       accept: Type.Optional(Type.Array(Type.String(), { description: 'For "voice" with "recording": take these shot ids as heard (--accept).' })),
       from: Type.Optional(Type.Number({ description: 'For "frames" mode "run" and for "lean": where the stretch starts, in seconds.' })),

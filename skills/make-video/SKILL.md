@@ -242,6 +242,17 @@ kind "make"                                     # check + voice + combine -> out
     video" button starts it for you). Fixing a FAIL in the final quality check needs no new approval.
     Approval is needed once: after the first video, the user's notes are applied and the video re-made directly.
 
+### Music mode (a track card: no face, no speech)
+
+A clip with music and no one talking (a DJ track card, a product loop) cannot go through `cut` or face detection.
+Prepare it with `contentskills_start_job` `{"name", "kind": "footage", "uncut": true, "video": "raw/<file>",
+"music": true, "subject": "x,y,w,h"}` (locally: `node pipeline/footage.mjs <name> <clip> --music --subject x,y,w,h --theme <theme>`). `--subject` is the part of the
+frame to keep clear (the record art), as fractions of the frame; measure it (`ffmpeg … -vf cropdetect`) rather than
+guess. It writes a still `faces.json` for that box (graphics, zooms and the quality check keep it clear like a face), an
+empty `words.json` (no captions), and a starter storyboard with `"footage": {"music": true, "uncut": true}`,
+`"autoSounds": false` (no whooshes over the track) and no visual plan (beats come from the music, not speech). Time
+the text to the track's bar grid (measure the tempo and the first kick from the audio).
+
 ## 6. Sections, the cache and quick looks
 
 - **Sections** name the parts of a video. Footage: `"sections": [{"id": "hook", "title": "…", "start": 0, "end": 1.7, "job": "hook"}, …]`
