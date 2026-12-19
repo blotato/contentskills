@@ -34,6 +34,10 @@ const userNeedsMultilingualVoice = () => {
   } catch { return false; }
 };
 const MULTILINGUAL = process.argv.includes('--multilingual') || userNeedsMultilingualVoice();
+const userOptedIntoMicrosoft = () => {
+  try { return JSON.parse(readFileSync(join(root, 'settings/user.json'), 'utf8'))?.voice?.provider === 'microsoft'; } catch { return false; }
+};
+const MICROSOFT = process.argv.includes('--microsoft') || userOptedIntoMicrosoft();
 // Windows on ARM: OpenCV, the speech tools and the voice runtime publish no ARM builds for Windows, so the environments
 // use the x64 Python there (Windows runs it through its built-in emulation). Everywhere else: the machine's own Python.
 const WIN_ARM = WIN && [process.arch, process.env.PROCESSOR_ARCHITECTURE, process.env.PROCESSOR_ARCHITEW6432].some(a => /arm64/i.test(a ?? ''));
@@ -139,6 +143,15 @@ try {
   for (const command of ['uv', 'ffmpeg']) if (!has(command)) throw Error(`"${command}" is required and was not found on PATH.`);
   mkdirSync(tools, {recursive: true});
   venv('voice', paths.voicePython, 'requirements-voice.txt', 'import kokoro_onnx, phonemizer, soundfile');
+  if (MICROSOFT) {
+    const checkMicrosoft = 'import edge_tts, importlib.metadata as m; assert m.version("edge-tts") == "7.4.2"';
+    if (spawnSync(paths.voicePython, ['-c', checkMicrosoft]).status !== 0) {
+      console.log('… installing optional Microsoft voice package (edge-tts)');
+      run('uv', ['pip', 'install', '--quiet', '--require-hashes', '--no-deps', ...(LITE ? ['--no-cache'] : []), '--python', paths.voicePython, '-r', join(root, 'pipeline', 'requirements-voice-microsoft.txt')]);
+      if (spawnSync(paths.voicePython, ['-c', checkMicrosoft]).status !== 0) throw Error('edge-tts==7.4.2 installed but does not import or match the pinned version');
+    }
+    console.log('✓ optional Microsoft voice (edge-tts 7.4.2)');
+  }
   venv('effects', paths.effectsPython, 'requirements-effects.txt', 'import cv2, numpy, moderngl, PIL');
   if (!LITE) venv('transcribe', paths.transcribePython, 'requirements-transcribe.txt', 'import faster_whisper, av');
   else if (!existsSync(paths.transcribePython)) console.log('· footage tools left out (to edit your own clips later: npm run setup, about 600 MB more)');
