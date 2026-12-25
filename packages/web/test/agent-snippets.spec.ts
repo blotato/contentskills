@@ -55,6 +55,11 @@ describe('agentSnippets', () => {
         },
       },
     });
+    expect(byId.json.hint).toContain('~/.cursor/mcp.json');
+    expect(byId.json.hint).toContain('~/.gemini/config/mcp_config.json');
+    expect(byId.json.hint).toContain('Do not put API keys');
+    expect(byId.codex.hint).toContain('never commit API keys');
+    expect(byId.gemini.hint).toContain('never commit API keys');
   });
 
   it('quotes TOML keys and escapes JSON strings when connectionName has punctuation', () => {
