@@ -80,7 +80,7 @@ export function agentSnippets({
     },
     {
       id: 'json',
-      label: 'Cursor / AGY / JSON',
+      label: 'Cursor / Antigravity / other',
       hint: remote
         ? 'Add this to a user-level MCP config (such as ~/.cursor/mcp.json or ~/.gemini/config/mcp_config.json). Do not put API keys in a tracked repo file like .cursor/mcp.json:'
         : 'Add this entry to your MCP client config (for example mcp_config.json or .cursor/mcp.json):',
