@@ -5,7 +5,9 @@ Writes projects/<name>/voice/<shot>.wav and voice/voice.json (durations + word t
   python voice_elevenlabs.py --list                   list the voices on the account (free)
 
 Storyboard: "voice": {"provider": "elevenlabs", "voice": "<voice id>", "speed": 1.3, "model": "eleven_multilingual_v2",
-                      "stability": 0.45, "similarity": 0.8, "style": 0.2}
+                      "stability": 0.45, "similarity": 0.8, "style": 0.2, "format": "mp3_44100_128"}
+"format" is the ElevenLabs output format asked for ("mp3_44100_128" works on every paid plan; "mp3_44100_192" needs Creator
+or above). The sound is turned into 44.1 kHz mono WAV either way, and changing "format" alone does not narrate again.
 "speed" is applied afterwards with ffmpeg atempo (pitch kept), so any speed works; word timings are scaled to match.
 Key: ELEVENLABS_API_KEY in the environment, or in .env.local at the repository root (ELEVENLABS_API_KEY=...). It is never printed.
 """
