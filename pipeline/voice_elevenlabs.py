@@ -5,7 +5,9 @@ Writes projects/<name>/voice/<shot>.wav and voice/voice.json (durations + word t
   python voice_elevenlabs.py --list                   list the voices on the account (free)
 
 Storyboard: "voice": {"provider": "elevenlabs", "voice": "<voice id>", "speed": 1.3, "model": "eleven_multilingual_v2",
-                      "stability": 0.45, "similarity": 0.8, "style": 0.2}
+                      "stability": 0.45, "similarity": 0.8, "style": 0.2, "format": "mp3_44100_128"}
+"format" is the ElevenLabs output format asked for ("mp3_44100_128" works on every paid plan; "mp3_44100_192" needs Creator
+or above). The sound is turned into 44.1 kHz mono WAV either way, and changing "format" alone does not narrate again.
 "speed" is applied afterwards with ffmpeg atempo (pitch kept), so any speed works; word timings are scaled to match.
 Key: ELEVENLABS_API_KEY in the environment, or in .env.local at the repository root (ELEVENLABS_API_KEY=...). It is never printed.
 """
@@ -58,8 +60,12 @@ def main():
     project = Path(sys.argv[1])
     storyboard = json.loads((project / 'storyboard.json').read_text())
     s = {'provider': 'elevenlabs', 'speed': 1.0, 'model': 'eleven_multilingual_v2', 'stability': 0.45, 'similarity': 0.8, 'style': 0.2,
+         'format': 'mp3_44100_128',
          **storyboard.get('voice', {})}
     if not s.get('voice'): sys.exit('storyboard "voice" needs "voice": "<ElevenLabs voice id>" (python pipeline/voice_elevenlabs.py --list)')
+    # "format" becomes part of a URL, so it is checked against the shape ElevenLabs uses before it is sent.
+    if not re.fullmatch(r'[a-z0-9]+_[0-9]+_[0-9]+', str(s['format'])):
+        sys.exit(f'storyboard "voice" has "format": {s["format"]!r}, which is not an ElevenLabs output format such as "mp3_44100_128".')
     out = project / 'voice'; out.mkdir(exist_ok=True)
     index_file = out / 'voice.json'
     previous = json.loads(index_file.read_text()) if index_file.exists() else {}
@@ -78,7 +84,7 @@ def main():
         if not (same_voice and old and old.get('text') == text):
             body = {'text': text, 'model_id': s['model'],
                     'voice_settings': {'stability': s['stability'], 'similarity_boost': s['similarity'], 'style': s['style'], 'use_speaker_boost': True}}
-            r = call(f"/text-to-speech/{s['voice']}/with-timestamps?output_format=mp3_44100_128", body)
+            r = call(f"/text-to-speech/{s['voice']}/with-timestamps?output_format={s['format']}", body)
             old = {'text': text, 'audio': r['audio_base64'], 'words': words_from_alignment(r.get('alignment') or r['normalized_alignment'])}
             raw.write_text(json.dumps(old)); paid += len(text)
         # speed up (pitch kept), trim leading/trailing silence lightly, write wav

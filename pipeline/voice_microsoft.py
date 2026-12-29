@@ -32,6 +32,7 @@ MAX_SPEAK_CHARS = 120
 MAX_SEGMENTS_PER_SHOT = 25
 MAX_SYNTHESIS_CALLS = 200
 MAX_SYNTHESIS_CHARS = 25000
+VOICE_NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9-]{0,99}$')
 
 
 def fail_config(msg):
@@ -220,11 +221,13 @@ def main():
         lang_row = entry(language)
     except SystemExit as err:
         fail_config(str(err))
-    if s.get('voice') is not None and not (isinstance(s['voice'], str) and s['voice'].strip()):
-        fail_config('"voice.voice" must be a non-empty voice name such as "en-US-AvaNeural".')
+    if s.get('voice') is not None and not (isinstance(s['voice'], str) and VOICE_NAME_RE.fullmatch(s['voice'].strip())):
+        fail_config('"voice.voice" must be a voice name made of letters, digits and dashes (at most 100 characters), such as "en-US-AvaNeural".')
     s['voice'] = (s.get('voice') or '').strip() or lang_row.get('microsoft')
     if not s['voice']:
         fail_config(f"No default Microsoft voice is configured for '{language}'. Set voice.voice explicitly.")
+    if not VOICE_NAME_RE.fullmatch(s['voice']):
+        fail_config('"voice.voice" must be a voice name made of letters, digits and dashes (at most 100 characters), such as "en-US-AvaNeural".')
     if isinstance(s['speed'], bool) or not isinstance(s['speed'], (int, float)) or not (0.5 <= s['speed'] <= 2.0):
         fail_config('"voice.speed" must be a number from 0.5 to 2.0.')
     if not s['voice'].startswith(language + '-'):
@@ -240,8 +243,8 @@ def main():
     if any(len(t) > MAX_TERM_CHARS for t in english_terms):
         fail_config(f'"voice.englishTerms" entries must be at most {MAX_TERM_CHARS} characters each.')
     english_voice = s.get('englishVoice') or s['voice']
-    if not isinstance(english_voice, str) or not english_voice.strip():
-        fail_config('"voice.englishVoice" must be a non-empty string.')
+    if not isinstance(english_voice, str) or not VOICE_NAME_RE.fullmatch(english_voice.strip()):
+        fail_config('"voice.englishVoice" must be a voice name made of letters, digits and dashes (at most 100 characters), such as "en-US-AvaNeural".')
     english_voice = english_voice.strip()
     english_speak = s.get('englishSpeak') or {}
     if not isinstance(english_speak, dict) or any(not isinstance(k, str) or not isinstance(v, str) or not k.strip() or not v.strip() for k, v in english_speak.items()):
@@ -280,6 +283,7 @@ def main():
                     and isinstance(head.get('audio'), str)
                     and bool(head.get('audio'))
                     and isinstance(head.get('words'), list)
+                    and bool(base64.b64decode(head['audio'], validate=True))
                 )
             except (ValueError, AttributeError):
                 cached = False

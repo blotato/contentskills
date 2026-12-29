@@ -170,12 +170,13 @@ export function languageProblem(code, field = 'language') {
 export const languageOf = (storyboard, settings) => [storyboard?.language, settings?.me?.language].find(l => typeof l === 'string' && l.trim())?.trim() ?? 'en-US';
 
 /** Validation problems for bilingual Microsoft voice options in `storyboard.voice`. */
+const VOICE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,99}$/;
 function voiceProblems(voice) {
   const problems = [];
   if (!isObject(voice)) return problems;
   const {englishTerms, englishVoice, englishSpeak} = voice;
   if (voice.provider === 'microsoft') {
-    if (voice.voice !== undefined && !(typeof voice.voice === 'string' && voice.voice.trim())) problems.push('"voice.voice" must be a non-empty voice name such as "en-US-AvaNeural".');
+    if (voice.voice !== undefined && !(typeof voice.voice === 'string' && VOICE_NAME_RE.test(voice.voice.trim()))) problems.push('"voice.voice" must be a voice name made of letters, digits and dashes (at most 100 characters), such as "en-US-AvaNeural".');
     if (voice.speed !== undefined && !(typeof voice.speed === 'number' && voice.speed >= 0.5 && voice.speed <= 2)) problems.push('"voice.speed" must be a number from 0.5 to 2.0.');
   }
   if (englishTerms !== undefined) {
@@ -187,8 +188,8 @@ function voiceProblems(voice) {
       if (clean.some(t => t.length > 80)) problems.push('"voice.englishTerms" entries must be at most 80 characters each.');
     }
   }
-  if (englishVoice !== undefined && !(typeof englishVoice === 'string' && englishVoice.trim())) {
-    problems.push('"voice.englishVoice" must be a non-empty voice name such as "en-US-AvaNeural".');
+  if (englishVoice !== undefined && !(typeof englishVoice === 'string' && VOICE_NAME_RE.test(englishVoice.trim()))) {
+    problems.push('"voice.englishVoice" must be a voice name made of letters, digits and dashes (at most 100 characters), such as "en-US-AvaNeural".');
   }
   if (englishSpeak !== undefined) {
     if (!isObject(englishSpeak)) {

@@ -3,7 +3,7 @@ import type { Selectable } from 'kysely';
 import { openSecret, sectionOfScene } from '@contentskills/shared';
 import type { ObjectStorage } from '@contentskills/storage';
 import { existsSync } from 'node:fs';
-import { copyFile, cp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runCarouselJob } from './carousel';
 import { commandsFor, STYLE_REFERENCE } from './commands';
@@ -415,16 +415,19 @@ async function runClaimed(deps: JobDeps, job: Selectable<JobsTable>): Promise<vo
       const voiceFile = join(workspace.dir, 'voice/voice.json');
       if (existsSync(voiceFile)) {
         try {
-          const parsed = JSON.parse(await readFile(voiceFile, 'utf8')) as Record<string, unknown>;
-          if (typeof parsed.provider === 'string' && parsed.provider) {
-            voiceUsed = {
-              provider: parsed.provider,
-              ...(typeof parsed.voice === 'string' && parsed.voice ? { voice: parsed.voice } : {}),
-              ...(parsed.provider === 'kokoro' && parsed.fallbackFrom === 'microsoft' ? { fallbackFrom: 'microsoft' } : {}),
-            };
+          const { size } = await stat(voiceFile);
+          if (size <= 4 * 1024 * 1024) {
+            const parsed = JSON.parse(await readFile(voiceFile, 'utf8')) as Record<string, unknown>;
+            if (typeof parsed.provider === 'string' && parsed.provider) {
+              voiceUsed = {
+                provider: parsed.provider.slice(0, 100),
+                ...(typeof parsed.voice === 'string' && parsed.voice ? { voice: parsed.voice.slice(0, 100) } : {}),
+                ...(parsed.provider === 'kokoro' && parsed.fallbackFrom === 'microsoft' ? { fallbackFrom: 'microsoft' } : {}),
+              };
+            }
           }
         } catch {
-          // Malformed voice.json: omit metadata rather than failing the job.
+          // Malformed or oversized voice.json: omit metadata rather than failing the job.
         }
       }
     }

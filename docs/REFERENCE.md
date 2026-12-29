@@ -84,6 +84,8 @@ which the rough draft fills in.
   (pronunciation map) pronounce English terms natively and crossfade them seamlessly while keeping accurate word timings. `"provider": "elevenlabs"` is a
   paid voice billed to the user's own ElevenLabs key: the job is refused until they have added it under "Connect and
   settings" (`/settings`) in the web app. It works on shot storyboards only; a talking-head video brings its own voice.
+  Its optional `"format"` is the ElevenLabs output format to ask for: `"mp3_44100_128"` by default, which every paid
+  plan allows (`"mp3_44100_192"` needs Creator or above). Lines already narrated are kept when only `"format"` changes.
 - Job kind `voice` with `"recording": "voice/<file>"` narrates the video with the user's recording. Upload it first
   (`contentskills_create_upload_url {name, path: "voice/take.mp3", contentType}`, PUT the bytes, then
   `contentskills_complete_upload {name, fileId}`). They read the script aloud in one

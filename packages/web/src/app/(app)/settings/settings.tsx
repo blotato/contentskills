@@ -1,7 +1,7 @@
 'use client';
 
 import { when } from '@/lib/clock';
-import { Alert, Button, Card, Code, CopyButton, Group, Skeleton, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Button, Card, Code, CopyButton, Group, Skeleton, Stack, Table, Tabs, Text, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -12,6 +12,7 @@ import { Profile } from './profile';
 import { MusicBeds } from './music-beds';
 import { VoiceKey } from './voice-key';
 import { env } from '@/lib/env';
+import { agentSnippets, type AgentSnippet } from './agent-snippets';
 
 const keysQuery = queryOptions({
   queryKey: ['api-keys'],
@@ -181,6 +182,35 @@ function ApiKeys() {
   );
 }
 
+function AgentSnippetTabs({ snippets }: { snippets: AgentSnippet[] }) {
+  return (
+    <Tabs defaultValue="claude">
+      <Tabs.List>
+        {snippets.map((s) => (
+          <Tabs.Tab key={s.id} value={s.id}>
+            {s.label}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
+      {snippets.map((s) => (
+        <Tabs.Panel key={s.id} value={s.id} pt="xs">
+          <Stack gap="xs">
+            <Text size="sm" c="dimmed">
+              {s.hint}
+            </Text>
+            <Group gap="xs" align="flex-start" wrap="nowrap">
+              <Code block={s.block} style={{ overflowWrap: 'anywhere', flex: 1 }}>
+                {s.code}
+              </Code>
+              <Copy value={s.code} />
+            </Group>
+          </Stack>
+        </Tabs.Panel>
+      ))}
+    </Tabs>
+  );
+}
+
 export function Settings({
   mcpUrl,
   mcpProblem,
@@ -195,9 +225,7 @@ export function Settings({
   const local = Boolean(env.localToken);
   // Protected remote mode has no browser sign-in for agents: an MCP client connects with an API key in a header.
   const remote = env.remoteAccess;
-  const command = remote
-    ? `claude mcp add --transport http ${connectionName ?? 'contentskills'} ${mcpUrl} --header "Authorization: Bearer <your API key>"`
-    : `claude mcp add --transport http ${connectionName ?? 'contentskills'} ${mcpUrl}`;
+  const snippets = mcpUrl === null ? [] : agentSnippets({ mcpUrl, connectionName, remote, local });
   const ask = connectionName ? `connect to ContentSkills at ${mcpUrl}, and name the connection ${connectionName}` : `connect to ContentSkills at ${mcpUrl}`;
   return (
     <Stack gap="lg" maw={760}>
@@ -227,12 +255,9 @@ export function Settings({
                   <Copy value={mcpUrl} />
                 </Group>
                 <Text size="sm" c="dimmed">
-                  In Claude Code, put the key you made in place of &lt;your API key&gt;:
+                  Put the key you made in place of &lt;your API key&gt;:
                 </Text>
-                <Group gap="xs">
-                  <Code style={{ overflowWrap: 'anywhere' }}>{command}</Code>
-                  <Copy value={command} />
-                </Group>
+                <AgentSnippetTabs snippets={snippets} />
               </>
             ) : (
               <>
@@ -247,14 +272,7 @@ export function Settings({
                   <Code style={{ overflowWrap: 'anywhere' }}>{mcpUrl}</Code>
                   <Copy value={mcpUrl} />
                 </Group>
-                <Text size="sm" c="dimmed">
-                  {/* The repository carries .mcp.json, so Claude Code opened in that folder offers the connection itself. */}
-                  {local ? 'In Claude Code, open the ContentSkills folder and approve the server it offers: the folder carries the connection (.mcp.json). Anywhere else:' : 'In Claude Code:'}
-                </Text>
-                <Group gap="xs">
-                  <Code style={{ overflowWrap: 'anywhere' }}>{command}</Code>
-                  <Copy value={command} />
-                </Group>
+                <AgentSnippetTabs snippets={snippets} />
               </>
             )}
           </Stack>
