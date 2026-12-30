@@ -213,12 +213,20 @@ def far_frames():
         clip.release(); return index, image if ok else None
     with ThreadPoolExecutor(min(8, os.cpu_count() or 2)) as pool: return {index: image for index, image in pool.map(one, sorted(only)) if image is not None}
 jumped = far_frames() if only and len(only) <= 48 else {}          # a frame the jump did not land on is stepped to, as before
+# The chunks are dealt out to several processes in turn (pipeline/combine.mjs), so between two of this process's chunks lie
+# frames it does not need. Up to this many are stepped over (decoded and dropped); a longer gap is jumped: the decoder
+# goes to the keyframe before the wanted frame and decodes from there, which is the same picture as stepping gives.
+JUMP_GAP = 30
 at = 0          # the frame the clip will give next
 for index in range(max(needed) + 1 if needed else 0):
     if index not in needed: continue
     if index in jumped: ok, image = True, jumped.pop(index)
     else:
         if at > index: video.release(); video = cv2.VideoCapture(plan['footage']); at = 0
+        if index - at > JUMP_GAP:
+            video.set(cv2.CAP_PROP_POS_FRAMES, index)
+            if int(round(video.get(cv2.CAP_PROP_POS_FRAMES))) == index: at = index
+            else: video.release(); video = cv2.VideoCapture(plan['footage']); at = 0          # the jump went astray: from the start, stepping
         while at < index: video.grab(); at += 1          # step over frames nobody asked for
         ok, image = video.read(); at += 1
     if not ok: image = last = last if last is not None else final_frame()            # hold the final frame if the clip is a frame short
@@ -226,7 +234,7 @@ for index in range(max(needed) + 1 if needed else 0):
     if not only and chunk_of[index] is not current:
         if current: finish(current, encoder)
         current = chunk_of[index]; encoder = encoder_for(current)
-    image = cv2.resize(image, (w, h), interpolation=cv2.INTER_AREA)
+    if image.shape[1] != w or image.shape[0] != h: image = cv2.resize(image, (w, h), interpolation=cv2.INTER_AREA)
     top = picture(layers[index])
     if layout is None:
         scale, cx, cy = plan['zoom'][index]
