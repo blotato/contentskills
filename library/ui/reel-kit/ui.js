@@ -74,14 +74,14 @@ export function image(svg, p, href, x, y, w, h, r, fallback = '#E1E4EA') {
 }
 /**
  * Pictures from the server root ("/projects/<name>/thumbs/01.jpg"), decoded before mount resolves so seek(t) stays pure.
- * Returns data URLs cover-cropped to w x h (null for a missing or broken picture).
+ * Returns data URLs cover-cropped to w x h (null for a missing or broken picture, its own address for one from another origin).
  */
 export const loadImages = (urls = [], w = 360, h = 640) => Promise.all(urls.map(url => !url ? null : new Promise(done => {
   const img = new Image(); img.onerror = () => done(null);
   img.onload = () => {
     const canvas = Object.assign(document.createElement('canvas'), {width: w, height: h});
     const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), dw = img.naturalWidth * k, dh = img.naturalHeight * k;
-    canvas.getContext('2d').drawImage(img, (w - dw) / 2, (h - dh) * .35, dw, dh); done(canvas.toDataURL('image/jpeg', .9));
+    canvas.getContext('2d').drawImage(img, (w - dw) / 2, (h - dh) * .35, dw, dh); try { done(canvas.toDataURL('image/jpeg', .9)); } catch { done(url); }
   };
   img.src = url;
 })));

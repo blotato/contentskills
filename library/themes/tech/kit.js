@@ -496,7 +496,9 @@ export async function portrait(st, parent, {x, y, w, h, r = RADIUS.panel, image 
   const gg = (parent.root ?? parent).append('g'), cid = st.uid('pt');
   st.defs.append('clipPath').attr('id', cid).append('rect').attr('x', x).attr('y', y).attr('width', w).attr('height', h).attr('rx', r);
   const clip = gg.append('g').attr('clip-path', `url(#${cid})`), pic = clip.append('image').attr('x', x).attr('y', y).attr('width', w).attr('height', h);
-  const url = c.toDataURL('image/jpeg', .92), ready = new Image(); ready.src = url; await ready.decode().catch(() => {});
+  let url = still.src;
+  try { url = c.toDataURL('image/jpeg', .92); } catch { pic.attr('preserveAspectRatio', 'xMidYMid slice'); }      // from another origin: shown from its own address
+  const ready = new Image(); ready.src = url; await ready.decode().catch(() => {});
   pic.attr('href', url);
   if (shade) clip.append('rect').attr('x', x).attr('y', y).attr('width', w).attr('height', h).attr('fill', C.ink).attr('opacity', shade);
   gg.append('rect').attr('x', x).attr('y', y).attr('width', w).attr('height', h).attr('rx', r).attr('fill', 'none').attr('stroke', C.white).attr('stroke-opacity', .16).attr('stroke-width', 2);

@@ -276,11 +276,11 @@ export function faceAt(props, t) {
   const a = track[Math.max(0, i - 1)], b = track[i], q = b[0] > a[0] ? clamp((t - a[0]) / (b[0] - a[0])) : 0;
   return {x: mix(a[1], b[1], q), y: mix(a[2], b[2], q), w: mix(a[3], b[3], q), h: mix(a[4], b[4], q)};
 }
-/** Decode pictures before a piece mounts, so seek(t) stays pure: resolves to data URLs (null where one fails). */
+/** Decode pictures before a piece mounts, so seek(t) stays pure: resolves to data URLs (null where one fails, its own address when it is from another origin). */
 export const loadImages = (urls = [], w = 360, h = 640) => Promise.all(urls.map(url => !url ? null : new Promise(done => {
   const img = new Image(); img.onerror = () => done(null);
   img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), dw = img.naturalWidth * k, dh = img.naturalHeight * k;
-    c.getContext('2d').drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh); done(c.toDataURL('image/jpeg', .9)); };
+    c.getContext('2d').drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh); try { done(c.toDataURL('image/jpeg', .9)); } catch { done(url); } };
   img.src = url;
 })));
 /** Subtle grid squares over a ground (graph paper on the field): thin lines every `cell` px, a touch lighter than the ground. */

@@ -315,11 +315,21 @@ export function buildPreviewServer(options: PreviewOptions): FastifyInstance {
   });
 
   // --- The project: its storyboard from the database, its files from storage ----
+  /**
+   * Whether the project's storyboard uses this address. A renamed video still names its files by its earlier name, and a copy by the name of its original.
+   * A .json of the same name next to a named file counts too: a source clip keeps the places of its words there.
+   */
+  const namesFile = async (session: Session, address: string) => {
+    const row = await db.selectFrom('projects').select('storyboard').where('id', '=', session.projectId).where('owner_id', '=', session.userId).executeTakeFirst();
+    const named = [...JSON.stringify(row?.storyboard ?? {}).matchAll(/"\/?(projects\/[^"]+)"/g)].map((match) => match[1]!);
+    return named.some((file) => file === address || file.replace(/\.[a-z0-9]+$/i, '.json') === address);
+  };
+
   app.get('/projects/:project/*', async (request, reply) => {
     const session = sessionOf(request);
     const params = request.params as { project: string; '*': string };
-    if (!session || session.project !== params.project) return reply.status(403).type('text/plain').send('Open the preview again from the project page.');
     const path = params['*'];
+    if (!session || (session.project !== params.project && !(await namesFile(session, `projects/${params.project}/${path}`)))) return reply.status(403).type('text/plain').send('Open the preview again from the project page.');
     if (path === 'storyboard.json') {
       const row = await db.selectFrom('projects').select('storyboard').where('id', '=', session.projectId).where('owner_id', '=', session.userId).executeTakeFirst();
       return row ? reply.header('cache-control', 'no-store').send(row.storyboard) : notFound(reply);

@@ -1,7 +1,7 @@
 import type { Db } from '@contentskills/db';
 import { storageKey, type ObjectStorage } from '@contentskills/storage';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rename, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { SPEC_FILE, TRIAL_SCRIPT } from './commands';
@@ -234,6 +234,9 @@ export async function writeThemeFolder(
     }
 }
 
+/** How many earlier names of a project a job follows to its folder. */
+const EARLIER_NAMES = 20;
+
 async function prepare(
   deps: { db: Db; storage: ObjectStorage; pipelineDir: string; cacheDir: string; allowThemePython?: boolean },
   project: ProjectForJob,
@@ -258,6 +261,18 @@ async function prepare(
   const blank = Object.keys(project.storyboard).length === 0;
   const storyboardText = blank ? '' : `${JSON.stringify(project.storyboard, null, 1)}\n`;
   if (!blank) await writeFile(join(dir, 'storyboard.json'), storyboardText);
+  // A renamed video still names its files by its earlier name, and a copy by the name of its original: that name leads to this folder as well.
+  // The addresses stay as they are, because a drawn scene is kept only while its part of the storyboard is what was drawn.
+  // An effect takes several files as one string, split with "|".
+  // Only what can be a project's name (the pattern of ProjectName), and no more than a video collects by being renamed and copied:
+  // the storyboard is written by the user, and each name becomes a link in the run folder.
+  const earlierNames = new Set([...storyboardText.matchAll(/["|] *\/?projects\/([a-z0-9][a-z0-9-]{0,59})\//g)].map((match) => match[1]!));
+  for (const name of [...earlierNames].slice(0, EARLIER_NAMES)) {
+    const earlier = join(deps.pipelineDir, 'projects', name);
+    if (existsSync(earlier)) continue;
+    await symlink(dir, earlier, 'junction');
+    partial.extraFiles.push(earlier);
+  }
   if (project.plan) await writeFile(join(dir, planPath(project.storyboard)), `${JSON.stringify(project.plan, null, 1)}\n`);
   // The pipeline makes the final video only from an approved storyboard, and
   // checks the approval against the file's fingerprint. The API has already

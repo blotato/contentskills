@@ -145,9 +145,9 @@ function pieceInfo(theme, id) {
   });
 }
 
-/** Picture (or other) files a piece is handed by address in its props: "/projects/<name>/storyboard-frames/01-hook.jpg". */
+/** Picture (or other) files a piece is handed by address in its props: "/projects/<name>/storyboard-frames/01-hook.jpg", or the same without the first slash. */
 function filesIn(value, out = []) {
-  if (typeof value === 'string') { if (/^\/(projects|library|pipeline|dashboard)\/[^?#]+\.[a-z0-9]{2,5}$/i.test(value)) out.push(value + '=' + fileStamp(join(root, value))); }
+  if (typeof value === 'string') { if (/^\/?(projects|library|pipeline|dashboard)\/[^?#]+\.[a-z0-9]{2,5}$/i.test(value) && !/(^|\/)\.\.(\/|$)/.test(value)) out.push(value + '=' + fileStamp(join(root, value))); }
   else if (value && typeof value === 'object') for (const v of Object.values(value)) filesIn(v, out);
   return out;
 }

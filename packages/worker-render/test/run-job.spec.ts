@@ -122,6 +122,42 @@ describe('a render job', () => {
     expect(storage.keys().some((key) => key.includes('.cache') || key.includes('.make.lock') || key.endsWith('storyboard.json'))).toBe(false);
   });
 
+  it('finds a picture the storyboard still names by an earlier name of the project, for the job only', async () => {
+    const { storyboard } = await db.selectFrom('projects').select('storyboard').where('id', '=', projectId).executeTakeFirstOrThrow();
+    const overlays = [{ props: { src: '/projects/first-name/assets/photo.jpg' } }];
+    const effects = [{ name: 'feed_scroll', at: 0, props: { clips: 'library/ui/instagram/assets/reels/01.jpg|projects/second-name/assets/photo.jpg' } }];
+    await db.updateTable('projects').set({ storyboard: JSON.stringify({ ...storyboard, overlays, effects }) }).where('id', '=', projectId).execute();
+    let photos: string[] = [];
+    behaviour = () => {
+      photos = ['first-name', 'second-name'].map((name) => readFileSync(join(pipelineDir, 'projects', name, 'assets/photo.jpg'), 'utf8'));
+      return 0;
+    };
+    const id = await queueJob('stills');
+    await runJob(deps(), id);
+    await db.updateTable('projects').set({ storyboard: JSON.stringify(storyboard) }).where('id', '=', projectId).execute();
+    expect(await jobRow(id)).toMatchObject({ status: 'succeeded', error: null });
+    expect(photos).toEqual(['the photo', 'the photo']);
+    expect(readdirSync(join(pipelineDir, 'projects')).filter((name) => /^(first|second)-name$/.test(name))).toEqual([]);
+  });
+
+  it('follows only names a project can have, and no more than twenty of them', async () => {
+    const { storyboard } = await db.selectFrom('projects').select('storyboard').where('id', '=', projectId).executeTakeFirstOrThrow();
+    const tooLong = 'a'.repeat(300);
+    const src = [`projects/${tooLong}/assets/photo.jpg`, ...Array.from({ length: 50 }, (_, index) => `projects/name-${index}/assets/photo.jpg`)];
+    await db.updateTable('projects').set({ storyboard: JSON.stringify({ ...storyboard, overlays: [{ props: { src } }] }) }).where('id', '=', projectId).execute();
+    let linked: string[] = [];
+    behaviour = () => {
+      linked = readdirSync(join(pipelineDir, 'projects')).filter((name) => name === tooLong || name.startsWith('name-'));
+      return 0;
+    };
+    const id = await queueJob('stills');
+    await runJob(deps(), id);
+    await db.updateTable('projects').set({ storyboard: JSON.stringify(storyboard) }).where('id', '=', projectId).execute();
+    expect(await jobRow(id)).toMatchObject({ status: 'succeeded', error: null });
+    expect(linked).toHaveLength(20);
+    expect(readdirSync(join(pipelineDir, 'projects')).filter((name) => name.startsWith('name-'))).toEqual([]);
+  });
+
   it('ends the log with how long each step took, only where that is asked for', async () => {
     behaviour = () => 0;
     const plain = await queueJob('stills');

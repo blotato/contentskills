@@ -265,6 +265,27 @@ describe('the preview origin', () => {
     expect((await get('/projects/video/storyboard.json', { cookie: forged })).statusCode).toBe(404);
   });
 
+  it('serves the files a storyboard still names by the project’s earlier name, each with its .json, and nothing else under that name', async () => {
+    for (const path of ['assets/logo.png', 'sources/nature.json']) {
+      const key = storageKey(USER, projectId, path);
+      storage.put(key, path);
+      await db.insertInto('files').values({ owner_id: USER, project_id: projectId, path, role: 'upload', storage_key: key, status: 'ready' }).execute();
+    }
+    const { storyboard } = await db.selectFrom('projects').select('storyboard').where('id', '=', projectId).executeTakeFirstOrThrow();
+    const overlays = ['assets/logo.png', 'sources/nature.png', 'sources/cover.v2.png'].map((path) => ({ props: { src: `/projects/first-name/${path}` } }));
+    await db.updateTable('projects').set({ storyboard: JSON.stringify({ ...storyboard, overlays }) }).where('id', '=', projectId).execute();
+    const headers = { cookie: `cs_preview=${signToken({ userId: USER, projectId, project: 'video' }, SECRET, 3600)}` };
+    const logo = await get('/projects/first-name/assets/logo.png', headers);
+    expect(logo.statusCode).toBe(302);
+    expect(String(logo.headers.location)).toContain('assets/logo.png');
+    expect((await get('/projects/first-name/sources/nature.json', headers)).statusCode).toBe(302); // the words of a named picture
+    expect((await get('/projects/first-name/assets/logo.png')).statusCode).toBe(403);
+    expect((await get('/projects/first-name/sources/cover.json', headers)).statusCode).toBe(403); // cover.v2.json is this picture's own
+    expect((await get('/projects/first-name/assets/logo', headers)).statusCode).toBe(403);
+    expect((await get('/projects/first-name/voice/voice.json', headers)).statusCode).toBe(403);
+    expect((await get('/projects/first-name/storyboard.json', headers)).statusCode).toBe(403);
+  });
+
   it('answers a project’s files from its own address when they are on this disk, so a piece can draw them', async () => {
     const stored = join(pipelineDir, 'stored-voice.json');
     writeFileSync(stored, '0123456789');

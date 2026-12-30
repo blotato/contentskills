@@ -57,14 +57,15 @@ export const check = (g, x, y, s, color = C.poppy, width = 4) => g.append('path'
 export const small = (g, x, y, str, ink, o = {}) => label(g, x, y, str, {size: 24, color: ink.dim, ...o});
 export {easeInOut};
 /**
- * Pictures for a piece, ready before it draws: resolves with one data URL per address (null where a picture is missing),
+ * Pictures for a piece, ready before it draws: resolves with one data URL per address (null where a picture is missing,
+ * the address itself where it is from another origin),
  * so mount() can await it and seek() never depends on the network. Addresses are from the server root, e.g.
  * '/projects/<name>/storyboard-frames/01-hook.jpg'. `w` x `h` is the size they are stored at (cropped to fill).
  */
 export const loadImages = (urls = [], w = 360, h = 640) => Promise.all(urls.map(url => !url ? null : new Promise(done => {
   const img = new Image(); img.onerror = () => done(null);
   img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), dw = img.naturalWidth * k, dh = img.naturalHeight * k;
-    c.getContext('2d').drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh); done(c.toDataURL('image/jpeg', .9)); };
+    c.getContext('2d').drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh); try { done(c.toDataURL('image/jpeg', .9)); } catch { done(url); } };
   img.src = url;
 })));
 /** Overshoot-and-settle, for things that are dealt, dropped or sprung into place (the one place this theme lets motion pass its mark). */

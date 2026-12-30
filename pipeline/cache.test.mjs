@@ -42,6 +42,19 @@ test('one picture needs only the moments its own caption is placed by', async ()
   assert.ok(used.every(t => Math.abs(t - at) < 5), used.join(' '));
 });
 
+test('frames are drawn again once a picture they were drawn without is there, whether or not its address starts with a slash', async () => {
+  const picture = join(dir, 'logo.png');
+  for (const address of [`/projects/${project}/logo.png`, `projects/${project}/logo.png`]) {
+    const storyboard = board(s => { s.overlays[0].props = {...s.overlays[0].props, src: address}; }), timeline = lineOf(storyboard);
+    // each job is a process of its own: a new copy of the module has not looked at the file yet
+    const keys = async job => (await (await import(`./cache.mjs?${address}-${job}`)).footageFrameKeys(project, storyboard, timeline, {scale: .5, frames: framesOf(storyboard), words: timeline.words, edl: null})).keys;
+    rmSync(picture, {force: true});
+    const without = await keys('without');
+    writeFileSync(picture, 'a logo');
+    assert.ok(changed(without, await keys('with')).length > 0, address);
+  }
+});
+
 test('a graphic changed in one scene leaves the moments of the others as they were', async () => {
   const last = board().overlays.reduce((a, b) => b.start > a.start ? b : a), index = board().overlays.findIndex(o => o.start === last.start && o.piece === last.piece);
   const a = await mapOf(board()), b = await mapOf(board(s => { s.overlays[index].props = {...s.overlays[index].props, changed: true}; }));

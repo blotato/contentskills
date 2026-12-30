@@ -7,7 +7,8 @@ import {C} from '../../coast.js';
 export const meta = {duration: 3.5};
 export const defaults = {images: [], speed: 34};
 
-const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+// crossOrigin: WebGL refuses a picture from another origin without it, and the whole billboard goes missing.
+const load = src => new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 
 export async function mount(el, props = defaults) {
   const p = {...defaults, ...props}, imgs = (await Promise.all(p.images.map(load))).filter(Boolean);

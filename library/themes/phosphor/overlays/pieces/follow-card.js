@@ -12,7 +12,7 @@ const loadPhoto = url => !url ? Promise.resolve(null) : new Promise(done => {
   const img = new Image(); img.onerror = () => done(null);
   img.onload = () => { const c = document.createElement('canvas'), d = 240; c.width = c.height = d;
     const k = Math.max(d / img.naturalWidth, d / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
-    c.getContext('2d').drawImage(img, (d - w) / 2, (d - h) * .3, w, h); done(c.toDataURL('image/jpeg', .9)); };
+    c.getContext('2d').drawImage(img, (d - w) / 2, (d - h) * .3, w, h); try { done(c.toDataURL('image/jpeg', .9)); } catch { done(url); } };
   img.src = url;
 });
 
