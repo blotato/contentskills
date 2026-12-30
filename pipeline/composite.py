@@ -104,22 +104,52 @@ def two_tone(layer, image):
         out[hit & bright, :3] = over_bright; out[hit & ~bright, :3] = over_dark
     return layer if out is None else out
 
+def drawn_box(alpha, margin=0, step=1):
+    """The rows and columns of a graphics frame that hold anything (alpha > 0), grown by `margin` px and kept inside the frame:
+    (y0, y1, x0, x1), or None for an empty frame. Most of a frame is see-through (a label, a word, a card), so the work
+    below is done on this box alone: outside it the picture is what it was. `step` snaps the edges to multiples of it, so
+    work done at a fraction of the size (lift_person's quarter-size pass) sees the same pixel blocks as the whole frame would."""
+    rows, cols = np.flatnonzero(alpha.any(axis=1)), np.flatnonzero(alpha.any(axis=0))
+    if not len(rows): return None
+    h, w = alpha.shape
+    down, up = lambda v: max(0, v - v % step), lambda v, limit: min(limit, -(-v // step) * step)
+    return down(rows[0] - margin), up(rows[-1] + 1 + margin, h), down(cols[0] - margin), up(cols[-1] + 1 + margin, w)
+
 def over(image, layer):
     """Lay a graphics frame (BGR, or BGRA with see-through parts) on the picture."""
     if layer is None: return image
     if layer.shape[2] == 3: return layer
-    layer = two_tone(layer, image)          # a full-screen cutaway: the graphics frame has no see-through parts
-    alpha = layer[:, :, 3:4].astype(np.float32) / 255
-    return (image * (1 - alpha) + layer[:, :, :3] * alpha).astype(np.uint8)
+    box = drawn_box(layer[:, :, 3])
+    if box is None: return image
+    y0, y1, x0, x1 = box
+    part, top = image[y0:y1, x0:x1], two_tone(layer[y0:y1, x0:x1], image[y0:y1, x0:x1])
+    alpha = top[:, :, 3:4].astype(np.float32) / 255
+    out = image.copy()
+    out[y0:y1, x0:x1] = (part * (1 - alpha) + top[:, :, :3] * alpha).astype(np.uint8)
+    return out
+
+# How far lay_behind's blurs reach (lighting.py lift_person: erode and Gaussian blurs of a few px, and a pass at a quarter
+# of the size), so a box grown by this much gives the same pixels inside the graphic as the whole frame would.
+BEHIND_MARGIN = 128
 
 def behind_person(image, layer, index):
     """Lay the graphics marked "behind": "person" on the picture everywhere except where the person is (the person stays in front).
-    The person is cut out of the picture as it is shown at this frame (after zoom, look, effects and layout placement)."""
+    The person is cut out of the picture as it is shown at this frame (after zoom, look, effects and layout placement).
+    The person is found in the whole picture; lifting them and laying the graphic is done on the graphic's own box only
+    (plus a margin for the blurs), since outside it the picture does not change."""
     if layer is None: return image
-    layer = two_tone(layer, image)
-    alpha = layer[:, :, 3].astype(np.float32) / 255 if layer.shape[2] == 4 else np.ones(layer.shape[:2], np.float32)
-    if not alpha.any(): return image
-    return lay_behind(image, person_mask(image, index), layer[:, :, :3], alpha)
+    if layer.shape[2] == 4:
+        box = drawn_box(layer[:, :, 3], BEHIND_MARGIN, 4)
+        if box is None: return image
+    else: box = (0, image.shape[0], 0, image.shape[1])
+    y0, y1, x0, x1 = box
+    mask = person_mask(image, index)
+    part, top = image[y0:y1, x0:x1], two_tone(layer[y0:y1, x0:x1], image[y0:y1, x0:x1])
+    alpha = top[:, :, 3].astype(np.float32) / 255 if top.shape[2] == 4 else np.ones(top.shape[:2], np.float32)
+    out = image.copy()
+    out[y0:y1, x0:x1] = lay_behind(part, mask[y0:y1, x0:x1], top[:, :, :3], alpha, image.shape[1])
+    return out
+
 
 # ---------- layouts: the clip in one or two windows over a backdrop ----------
 unit = w / plan.get('formatWidth', w)          # plan numbers are storyboard pixels (1080 wide)

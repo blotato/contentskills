@@ -235,13 +235,15 @@ def clear_hair(img, mask, face):
     return matte, picture
 
 
-def lift_person(img, mask):
+def lift_person(img, mask, width=None):
     """The person ready to be laid on another picture: (colours, alpha), from a picture and its person matte.
     The matte is drawn in a little (the model's edge sits a few px out on the wall), and at its soft edge, where the picture
-    still holds the room (a white wall glows round the hair), pixels take the person's own colour, spread outward from inside."""
-    r = max(2, round(img.shape[1] / 120)); m = cv2.erode(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
+    still holds the room (a white wall glows round the hair), pixels take the person's own colour, spread outward from inside.
+    `width`: the width of the whole frame when `img` is a part of it, so the edge is drawn in by the same few px."""
+    width = width or img.shape[1]
+    r = max(2, round(width / 120)); m = cv2.erode(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
     m = cv2.GaussianBlur(m, (0, 0), r * .5)
-    core = (m > .97).astype(np.float32); s = max(3., img.shape[1] / 180); inside = img.astype(np.float32) * core[..., None]
+    core = (m > .97).astype(np.float32); s = max(3., width / 180); inside = img.astype(np.float32) * core[..., None]
     near = cv2.GaussianBlur(core, (0, 0), s); own = cv2.GaussianBlur(inside, (0, 0), s) / np.maximum(near, 1e-3)[..., None]
     # A fingertip or a strand of hair has no solid inside of its own that close: it takes its colour from further in (found at a
     # quarter of the size, which is quick), and keeps the picture's where there is none at all. Without this it comes out black.
@@ -257,12 +259,12 @@ def lift_person(img, mask):
     return img * keep + own * (1 - keep), m
 
 
-def lay_behind(img, mask, colours, alpha):
+def lay_behind(img, mask, colours, alpha, width=None):
     """A graphic laid between the room and the person, who stays in front: the new picture, from the picture, its person matte,
     and the graphic's colours and alpha (0..1). It is drawn as if solid (the person, lifted, over it), then mixed into the picture
     by its own alpha, so the room shows through a see-through graphic as much as anywhere else. Mixing the lifted person in
-    first instead would darken it twice: away from the person its colour is black."""
-    person, m = lift_person(img, mask)
+    first instead would darken it twice: away from the person its colour is black. `width`: the whole frame's, when `img` is a part of it."""
+    person, m = lift_person(img, mask, width)
     m, a = m[..., None], alpha[..., None]
     solid = person * m + colours * (1 - m)
     return np.clip(img * (1 - a) + solid * a, 0, 255).astype(np.uint8)
