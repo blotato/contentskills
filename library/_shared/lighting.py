@@ -243,8 +243,8 @@ def lift_person(img, mask, width=None):
     width = width or img.shape[1]
     r = max(2, round(width / 120)); m = cv2.erode(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
     m = cv2.GaussianBlur(m, (0, 0), r * .5)
-    core = (m > .97).astype(np.float32); s = max(3., width / 180); inside = img.astype(np.float32) * core[..., None]
-    near = cv2.GaussianBlur(core, (0, 0), s); own = cv2.GaussianBlur(inside, (0, 0), s) / np.maximum(near, 1e-3)[..., None]
+    core = (m > .97).astype(np.float32); s = max(3., width / 180); inside = img.astype(np.float32); inside *= core[..., None]
+    near = cv2.GaussianBlur(core, (0, 0), s); own = cv2.GaussianBlur(inside, (0, 0), s); own /= np.maximum(near, 1e-3)[..., None]
     # A fingertip or a strand of hair has no solid inside of its own that close: it takes its colour from further in (found at a
     # quarter of the size, which is quick), and keeps the picture's where there is none at all. Without this it comes out black.
     thin = near < .02
@@ -253,10 +253,11 @@ def lift_person(img, mask, width=None):
         far = cv2.GaussianBlur(cv2.resize(core, size, interpolation=cv2.INTER_AREA), (0, 0), s)
         wide = cv2.GaussianBlur(cv2.resize(inside, size, interpolation=cv2.INTER_AREA), (0, 0), s) / np.maximum(far, 1e-3)[..., None]
         far, wide = cv2.resize(far, full, interpolation=cv2.INTER_LINEAR), cv2.resize(wide, full, interpolation=cv2.INTER_LINEAR)
-        found = np.clip((far - .001) / .004, 0, 1)[..., None]; wide = wide * found + img * (1 - found)
-        trust = np.maximum(np.clip((near - .004) / .016, 0, 1), 1 - np.clip(m / .02, 0, 1))[..., None]; own = own * trust + wide * (1 - trust)
+        found = np.clip((far - .001) / .004, 0, 1)[..., None]; wide *= found; wide += img * (1 - found)
+        trust = np.maximum(np.clip((near - .004) / .016, 0, 1), 1 - np.clip(m / .02, 0, 1))[..., None]; own *= trust; own += wide * (1 - trust)
     keep = np.clip((m - .7) / .28, 0, 1)[..., None]
-    return img * keep + own * (1 - keep), m
+    lifted = img * keep; lifted += own * (1 - keep)
+    return lifted, m
 
 
 def lay_behind(img, mask, colours, alpha, width=None):
@@ -266,8 +267,10 @@ def lay_behind(img, mask, colours, alpha, width=None):
     first instead would darken it twice: away from the person its colour is black. `width`: the whole frame's, when `img` is a part of it."""
     person, m = lift_person(img, mask, width)
     m, a = m[..., None], alpha[..., None]
-    solid = person * m + colours * (1 - m)
-    return np.clip(img * (1 - a) + solid * a, 0, 255).astype(np.uint8)
+    solid = person; solid *= m; solid += colours * (1 - m)            # `person` is this function's own array (lift_person): reused
+    out = img * (1 - a); out += solid * a
+    np.clip(out, 0, 255, out=out)
+    return out.astype(np.uint8)
 
 
 @lru_cache(maxsize=4)

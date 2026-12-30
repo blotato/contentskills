@@ -129,8 +129,9 @@ def over(image, layer):
     y0, y1, x0, x1 = box
     part, top = image[y0:y1, x0:x1], two_tone(layer[y0:y1, x0:x1], image[y0:y1, x0:x1])
     alpha = top[:, :, 3:4].astype(np.float32) / 255
+    blend = part * (1 - alpha); blend += top[:, :, :3] * alpha      # the same sum, in the first term's own memory
     out = image.copy()
-    out[y0:y1, x0:x1] = (part * (1 - alpha) + top[:, :, :3] * alpha).astype(np.uint8)
+    out[y0:y1, x0:x1] = blend.astype(np.uint8)
     return out
 
 # How far lay_behind's blurs reach (lighting.py lift_person: erode and Gaussian blurs of a few px, and a pass at a quarter
@@ -288,6 +289,6 @@ for index in range(max(needed) + 1 if needed else 0):
     image = over(image, top)
     image = timed_effects(image, index, 'all')
     if only: cv2.imwrite(str(Path(output) / f'{index:05d}.jpg'), image, [cv2.IMWRITE_JPEG_QUALITY, 90])
-    else: encoder.stdin.write(image.tobytes())
+    else: encoder.stdin.write(np.ascontiguousarray(image))      # the array's own buffer: no copy of the frame on the way to the encoder
 if only: sys.exit(0)
 if current: finish(current, encoder)
