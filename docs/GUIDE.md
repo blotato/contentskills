@@ -393,3 +393,10 @@ By default, headless Chrome renders with SwiftShader (software rendering, 4 work
   `superfast`, `veryfast`, `faster`, `fast`, `medium`, `slow`, `slower`, `veryslow`, `placebo`) — validated before encoding
   or drawing frames — to trade slightly larger file sizes for faster encoding across the combine, composite, effects
   and transitions passes.
+- `CONTENTSKILLS_VIDEO_ENCODER`: unset by default (`libx264` at crf 18, with the preset above). Set `h264_videotoolbox`
+  (macOS), `h264_qsv` (Intel Quick Sync), `h264_nvenc` (NVIDIA) or `h264_mf` (Windows Media Foundation) to encode the
+  half-second chunks of a footage video on the hardware encoder instead. That gives the CPU back to the compositors and
+  the browsers (x264 is about a quarter of the compositing stage's CPU) for a small, measurable loss of picture quality
+  (SSIM 0.996 → 0.993 against the source on the test machine), so it is a choice, never the default. An encoder that is
+  not built into ffmpeg or does not run on the machine falls back to libx264 with a warning. The encoder is part of the
+  chunk cache key, so chunks made with different encoders never mix.

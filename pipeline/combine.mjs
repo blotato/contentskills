@@ -44,6 +44,29 @@ function x264PresetArgs() {
   return ['-preset', preset];
 }
 const COMPOSITORS = Math.max(1, Math.min(12, Number(process.env.CONTENTSKILLS_COMPOSITORS) || Math.max(2, cpus().length - 4)));      // compositing processes at once (each is one core of numpy plus an encoder)
+// The encoder of the picture's half-second chunks (pipeline/composite.py): libx264 at crf 18, or the hardware encoder
+// CONTENTSKILLS_VIDEO_ENCODER names. The hardware encoders give the CPU back to the compositors and the browsers (x264 at
+// `medium` is about a quarter of the compositing stage's CPU) at a small, measurable cost in picture quality, so they are a
+// choice and never the default. One that is not there, or does not work on this machine, falls back to libx264 with a warning.
+const CHUNK_ENCODERS = {
+  libx264: () => ['-c:v', 'libx264', '-crf', '18', ...x264PresetArgs()],
+  h264_videotoolbox: () => ['-c:v', 'h264_videotoolbox', '-q:v', '75'],                 // macOS, as pipeline/precut.mjs encodes the clip
+  h264_qsv: () => ['-c:v', 'h264_qsv', '-global_quality', '18', '-look_ahead', '0'],    // Intel Quick Sync
+  h264_nvenc: () => ['-c:v', 'h264_nvenc', '-rc', 'vbr', '-cq', '18', '-b:v', '0'],     // NVIDIA
+  h264_mf: () => ['-c:v', 'h264_mf', '-rate_control', 'quality', '-quality', '80'],    // Windows Media Foundation
+};
+let chunkEncoderArgs = null;
+function chunkEncoder() {
+  if (chunkEncoderArgs) return chunkEncoderArgs;
+  const name = (process.env.CONTENTSKILLS_VIDEO_ENCODER ?? '').trim() || 'libx264';
+  if (!CHUNK_ENCODERS[name]) throw Error(`Invalid CONTENTSKILLS_VIDEO_ENCODER="${name}". Known encoders: ${Object.keys(CHUNK_ENCODERS).join(', ')}.`);
+  let args = CHUNK_ENCODERS[name]();
+  if (name !== 'libx264') {      // two black frames through it before anything is drawn: is it built in, and does it run here?
+    const probe = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=black:s=256x256:r=30:d=0.1', '-frames:v', '2', ...args, '-pix_fmt', 'yuv420p', '-f', 'null', '-'], {encoding: 'utf8'});
+    if (probe.status !== 0) { console.warn(`The ${name} encoder cannot be used on this machine (${(probe.stderr || '').trim().split('\n').pop() || 'ffmpeg failed'}); the chunks are encoded with libx264.`); args = CHUNK_ENCODERS.libx264(); }
+  }
+  return chunkEncoderArgs = args;
+}
 const PAD = .5;      // a section preview starts this long before the section and runs this long after it, so the transitions at its edges are whole
 /** Shader transitions: a pass over the finished picture (GPU, pipeline/transitions.py). Audio in `from` is carried over. */
 function applyTransitions(plan, from, to, planFile) {
@@ -144,7 +167,7 @@ export async function mapOccupancy(project, storyboard, timeline, outDir, {edl =
  * and the transitions and sound-effects passes run over the joined video.
  */
 export async function combineFootage(project, storyboard, scale, {only = null, section = null, patch = null, noCache = false, jobs = defaultJobs(), footageSoon = false} = {}) {
-  x264PresetArgs();
+  x264PresetArgs(); const encoder = chunkEncoder();
   if (!only && !section) requireApproval(project);   // a full render writes out/cut.mp4: only from an approved storyboard
   checked(storyboard);
   const themeDir = theme => join(root, 'library', themePath(theme ?? storyboard.theme ?? DEFAULT_THEME));
@@ -168,7 +191,7 @@ export async function combineFootage(project, storyboard, scale, {only = null, s
   // With "layouts", the clip's windows for every frame (null where it simply fills the frame).
   const layout = timeline.layouts ? Array.from({length: frames}, (_, i) => windowsAt(storyboard, timeline.track, i / fps, timeline.format)) : null;
   const accents = [...new Set(timeline.events.map(e => e.theme).filter(Boolean))].map(themeDir), footage = join(dir, storyboard.footage.file);
-  const plan = {themeDir: themeDir(), accentThemeDirs: accents, fps, frames, width: W, height: H, formatWidth: width, footage,
+  const plan = {themeDir: themeDir(), accentThemeDirs: accents, fps, frames, width: W, height: H, formatWidth: width, footage, encoder,
     // a style's grade ("style" in the storyboard, library/_shared/style.js) takes the place of the theme's look
     look: readStyle(storyboard)?.grade ? {name: 'style_grade', amount: 1, props: readStyle(storyboard).grade} : storyboard.footage.look ?? null, events: timeline.events, layout, zoom: Array.from({length: frames}, (_, i) => { const z = zoomAt(storyboard, timeline.track, i / fps); return [z.scale, z.cx, z.cy]; })};
   const draw = (wanted, total = wanted.length) => drawFrames({wanted, keys, store, noCache, jobs, quiet: Boolean(only), total, interleave: SIZE, layers: frame => ['', ...(under[frame] ? ['.u'] : []), ...(person[frame] ? ['.p'] : [])], open: () => openDraft(project, {width, height, scale, transparent: true}),
@@ -203,8 +226,8 @@ export async function combineFootage(project, storyboard, scale, {only = null, s
   const fx = effectStamps(project, [themeDir(), ...accents], effectsPython()), fxStamp = name => fx ? fx.effects[name] ?? fx.builtin : null;
   // Files by their address inside the run folder: one computer has two of those (long jobs and short ones) and one cache.
   const accentNames = accents.map(dir => relative(root, dir));
-  const engine = fx ? sha([W, H, fps, width, storyboard.footage.file, fileStamp(footage), plan.look, plan.look && fxStamp(plan.look.name), fx.base, accentNames])
-    : sha([W, H, fps, width, storyboard.footage.file, fileStamp(footage), plan.look, passStamp(['pipeline/composite.py', 'library/_shared/effects_engine.py', 'library/_shared/lighting.py', 'library/_shared/signature.py', 'library/_shared/signature_kit.py'], [themeDir(), ...accents]), accentNames]);
+  const engine = fx ? sha([W, H, fps, width, storyboard.footage.file, fileStamp(footage), plan.look, plan.look && fxStamp(plan.look.name), fx.base, accentNames, encoder])
+    : sha([W, H, fps, width, storyboard.footage.file, fileStamp(footage), plan.look, passStamp(['pipeline/composite.py', 'library/_shared/effects_engine.py', 'library/_shared/lighting.py', 'library/_shared/signature.py', 'library/_shared/signature_kit.py'], [themeDir(), ...accents]), accentNames, encoder]);
   const chunks = Array.from({length: Math.ceil(frames / SIZE)}, (_, n) => {
     const first = n * SIZE, end = Math.min(frames, first + SIZE), made = [];
     for (let i = first; i < end; i++) made.push([i, keys[i], under[i], layout ? layout[i] : plan.zoom[i], timeline.events.filter(e => e.start <= i && i < e.end).map(e => [e, fxStamp(e.effect)])]);

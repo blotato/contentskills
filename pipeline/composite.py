@@ -34,14 +34,19 @@ only = set(plan['only']) if plan.get('only') else None      # stills mode: just 
 chunks = [] if only else sorted(plan['chunks'], key=lambda c: c['first'])
 chunk_of = {index: chunk for chunk in chunks for index in range(chunk['first'], chunk['end'])}
 needed = only if only else set(chunk_of)
-def encoder_for(chunk):
-    """One chunk's encoder. It writes beside the final name and is moved into place when complete, so a killed run leaves no half chunk."""
-    chunk['tmp'] = f"{chunk['file']}.{os.getpid()}.tmp.mp4"; Path(chunk['file']).parent.mkdir(parents=True, exist_ok=True)
+def encoder_args():
+    """The chunk encoder's ffmpeg arguments: the plan's "encoder" (pipeline/combine.mjs chooses and checks it, CONTENTSKILLS_VIDEO_ENCODER),
+    else libx264 at crf 18 with the preset CONTENTSKILLS_X264_PRESET names."""
+    if plan.get('encoder'): return plan['encoder']
     preset = os.environ.get('CONTENTSKILLS_X264_PRESET', '').strip()
     if preset and preset not in ('ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium', 'slow', 'slower', 'veryslow', 'placebo'):
         sys.exit(f'Invalid CONTENTSKILLS_X264_PRESET={preset!r}. Valid x264 presets: ultrafast, superfast, veryfast, faster, fast, medium, slow, slower, veryslow, placebo.')
+    return ['-c:v', 'libx264', '-crf', '18', *(('-preset', preset) if preset else ())]
+def encoder_for(chunk):
+    """One chunk's encoder. It writes beside the final name and is moved into place when complete, so a killed run leaves no half chunk."""
+    chunk['tmp'] = f"{chunk['file']}.{os.getpid()}.tmp.mp4"; Path(chunk['file']).parent.mkdir(parents=True, exist_ok=True)
     return subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(fps), '-i', 'pipe:0', '-sws_flags', 'accurate_rnd+full_chroma_int',
-                             '-c:v', 'libx264', '-crf', '18', *(('-preset', preset) if preset else ()), '-pix_fmt', 'yuv420p', chunk['tmp']], stdin=subprocess.PIPE)
+                             *encoder_args(), '-pix_fmt', 'yuv420p', chunk['tmp']], stdin=subprocess.PIPE)
 def finish(chunk, encoder):
     encoder.stdin.close()
     if encoder.wait() != 0: sys.exit('FFmpeg failed while writing the video')
