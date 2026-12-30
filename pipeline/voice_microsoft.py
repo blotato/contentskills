@@ -134,10 +134,31 @@ def mp3_to_trimmed_wav(mp3_bytes, out_wav, pad_start, pad_end):
             f'adelay={int(round(pad_start * 1000))}|{int(round(pad_start * 1000))},'
             f'apad=pad_dur={pad_end:.4f}'
         )
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(tmp_path), '-ar', '44100', '-ac', '1', '-af', af, str(out_wav)], check=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'mp3', '-i', str(tmp_path), '-ar', '44100', '-ac', '1', '-af', af, str(out_wav)], check=True)
     finally:
         tmp_path.unlink(missing_ok=True)
     return ffprobe_duration(out_wav)
+
+
+def decode_mp3_to_wav(mp3_bytes, out_wav, speed):
+    """Decode MP3 bytes (from Microsoft or the shot cache) into a mono 44.1 kHz WAV at the requested speed."""
+    with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as tmp:
+        tmp.write(mp3_bytes)
+        tmp_path = Path(tmp.name)
+    try:
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'mp3', '-i', str(tmp_path), '-af', f'atempo={speed}', '-ar', '44100', '-ac', '1', str(out_wav)], check=True)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+    return ffprobe_duration(out_wav)
+
+
+def shot_call_cost(text, english_terms, english_speak):
+    """Return (parts, calls, chars) needed to synthesize one shot."""
+    if english_terms:
+        parts = split_bilingual(text, english_terms)
+        chars = sum(len(spoken_english(seg_text, english_speak) if is_en else seg_text) for seg_text, is_en in parts)
+        return parts, len(parts), chars
+    return None, 1, len(text)
 
 
 async def synthesize_bilingual(text, main_voice, english_voice, terms, speak_map, parts=None):
@@ -290,16 +311,12 @@ def main():
             head = None
         parts = None
         if not cached:
-            if english_terms:
-                try:
-                    parts = split_bilingual(text, english_terms)
-                except ValueError as err:
-                    fail_config(f"Shot {shot['id']!r}: {err}")
-                total_calls += len(parts)
-                total_chars += sum(len(spoken_english(seg_text, english_speak) if is_en else seg_text) for seg_text, is_en in parts)
-            else:
-                total_calls += 1
-                total_chars += len(text)
+            try:
+                parts, calls, chars = shot_call_cost(text, english_terms, english_speak)
+            except ValueError as err:
+                fail_config(f"Shot {shot['id']!r}: {err}")
+            total_calls += calls
+            total_chars += chars
         plan.append((shot, text, raw, cached, parts))
     if total_calls > MAX_SYNTHESIS_CALLS:
         fail_config(f'Microsoft narration would require {total_calls} synthesis requests (maximum {MAX_SYNTHESIS_CALLS}). Nothing was sent.')
@@ -309,24 +326,36 @@ def main():
     # Pass 2: synthesize uncached shots and encode WAVs.
     shots, sent = {}, 0
     for shot, text, raw, cached, parts in plan:
+        file = f"{shot['id']}.wav"
+        out_wav = out / file
+        old = None
+        duration = None
         if cached:
             old = json.loads(raw.read_text(encoding='utf-8'))  # one cached shot in memory at a time
-        else:
+            try:
+                duration = decode_mp3_to_wav(base64.b64decode(old['audio'], validate=True), out_wav, speed)
+            except (subprocess.CalledProcessError, ValueError):
+                out_wav.unlink(missing_ok=True)
+                print(f"  {shot['id']}: cached audio could not be decoded as mp3; narrating again.", file=sys.stderr)
+                try:
+                    parts, extra_calls, extra_chars = shot_call_cost(text, english_terms, english_speak)
+                except ValueError as err:
+                    fail_config(f"Shot {shot['id']!r}: {err}")
+                if total_calls + extra_calls > MAX_SYNTHESIS_CALLS:
+                    fail_config(f'Microsoft narration would require {total_calls + extra_calls} synthesis requests (maximum {MAX_SYNTHESIS_CALLS}).')
+                if total_chars + extra_chars > MAX_SYNTHESIS_CHARS:
+                    fail_config(f'Microsoft narration would send {total_chars + extra_chars} expanded characters (maximum {MAX_SYNTHESIS_CHARS}).')
+                total_calls += extra_calls
+                total_chars += extra_chars
+                cached = False
+        if not cached:
             if english_terms:
                 audio, words = asyncio.run(synthesize_bilingual(text, s['voice'], english_voice, english_terms, english_speak, parts=parts))
             else:
                 audio, words = asyncio.run(synthesize(text, s['voice']))
             old = {'text': text, 'config': config, 'audio': base64.b64encode(audio).decode(), 'words': words}
             raw.write_text(json.dumps(old), encoding='utf-8'); sent += 1
-        file = f"{shot['id']}.wav"
-        with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as tmp:
-            tmp.write(base64.b64decode(old['audio']))
-            tmp_path = Path(tmp.name)
-        try:
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(tmp_path), '-af', f'atempo={speed}', '-ar', '44100', '-ac', '1', str(out / file)], check=True)
-        finally:
-            tmp_path.unlink(missing_ok=True)
-        duration = ffprobe_duration(out / file)
+            duration = decode_mp3_to_wav(audio, out_wav, speed)
         tokens = text.split()
         words = [{'text': w['text'], 'start': round(w['start'] / speed, 3), 'end': round(w['end'] / speed, 3)} for w in old['words']]
         if len(words) == len(tokens):
