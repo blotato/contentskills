@@ -14,7 +14,7 @@ enlarged, dimmed copy of itself, or a flat colour), graphics marked "behind" go 
 Graphics marked "behind": "person" come as a third picture per frame ("person" in the plan): laid over the finished clip
 (after zoom, look, effects and windows) everywhere except where the person is (lighting.py's person cut-out), under the rest.
 """
-import json, math, os, subprocess, sys
+import json, math, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import cv2
@@ -150,7 +150,6 @@ def behind_person(image, layer, index):
     out[y0:y1, x0:x1] = lay_behind(part, mask[y0:y1, x0:x1], top[:, :, :3], alpha, image.shape[1])
     return out
 
-
 # ---------- layouts: the clip in one or two windows over a backdrop ----------
 unit = w / plan.get('formatWidth', w)          # plan numbers are storyboard pixels (1080 wide)
 def window_mask(pane, grow=0.0):
@@ -189,6 +188,20 @@ def place(canvas, source, pane):
     return (out * (1 - mask) + picture * mask).astype(np.uint8)
 
 layout = plan.get('layout')        # per frame: None (the clip fills the frame, unzoomed) or {panes, backdrop}
+# The graphics are drawn (pipeline/combine.mjs, headless Chrome) while this runs: a picture not written yet is waited for.
+# The frame store writes each file whole (to a temporary name, then a rename), so a file that exists is complete.
+WAIT_LIMIT = float(os.environ.get('CONTENTSKILLS_LAYER_WAIT_S', 1200))
+def picture(file):
+    """A graphics picture, read once it is there. Stops with a plain message if the drawing never delivers it. A file that
+    is there but cannot be read yet (on Windows a virus scanner may hold a new file for a moment) is tried again for a few seconds."""
+    waited = 0.0
+    while True:
+        if os.path.exists(file):
+            image = cv2.imread(file, cv2.IMREAD_UNCHANGED)
+            if image is not None: return image
+            if waited >= 10: sys.exit(f'The graphics picture {file} is there but cannot be read.')
+        elif waited >= WAIT_LIMIT: sys.exit(f'The graphics picture {file} was never drawn.')
+        time.sleep(.05); waited += .05
 last = None
 layers, unders, persons = plan['layers'], plan.get('under') or [], plan.get('person') or []
 encoder, current = None, None
@@ -214,8 +227,7 @@ for index in range(max(needed) + 1 if needed else 0):
         if current: finish(current, encoder)
         current = chunk_of[index]; encoder = encoder_for(current)
     image = cv2.resize(image, (w, h), interpolation=cv2.INTER_AREA)
-    top = cv2.imread(layers[index], cv2.IMREAD_UNCHANGED)
-    if top is None: sys.exit(f'The graphics picture of frame {index} is missing or unreadable: {layers[index]}')
+    top = picture(layers[index])
     if layout is None:
         scale, cx, cy = plan['zoom'][index]
         if scale > 1.001: image = cv2.warpAffine(image, np.float32([[scale, 0, cx * w * (1 - scale)], [0, scale, cy * h * (1 - scale)]]), (w, h), flags=cv2.INTER_LINEAR)
@@ -232,10 +244,10 @@ for index in range(max(needed) + 1 if needed else 0):
         else:
             image = backdrop_of(graded, state['backdrop'])
             below = unders[index] if index < len(unders) else None
-            if below: image = over(image, cv2.imread(below, cv2.IMREAD_UNCHANGED))
+            if below: image = over(image, picture(below))
             for pane in state['panes']: image = place(image, raw if pane.get('raw') else graded, pane)
     cut = persons[index] if index < len(persons) else None          # graphics behind the person ("behind": "person"): a third picture
-    if cut and top.shape[2] == 4: image = behind_person(image, cv2.imread(cut, cv2.IMREAD_UNCHANGED), index)
+    if cut and top.shape[2] == 4: image = behind_person(image, picture(cut), index)
     image = over(image, top)
     image = timed_effects(image, index, 'all')
     if only: cv2.imwrite(str(Path(output) / f'{index:05d}.jpg'), image, [cv2.IMWRITE_JPEG_QUALITY, 90])

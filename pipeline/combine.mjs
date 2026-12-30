@@ -58,7 +58,7 @@ const checked = storyboard => { const problems = problemsOf(storyboard); if (pro
  * @param shoot   (draft, frame) -> {'': Buffer, '.u'?: Buffer}: the picture(s) of one frame     @param layers  frame -> the layer names it must have
  * @returns {drawn, reused}: frames drawn now, frames taken from the cache
  */
-async function drawFrames({wanted, keys, store, open, shoot, layers = () => [''], noCache = false, jobs = defaultJobs(), quiet = false, total = wanted.length}) {
+async function drawFrames({wanted, keys, store, open, shoot, layers = () => [''], noCache = false, jobs = defaultJobs(), quiet = false, total = wanted.length, interleave = 15}) {
   const first = new Map();                                           // frames that share a key share a picture: draw it once
   for (const frame of wanted) if (!first.has(keys[frame])) first.set(keys[frame], frame);
   const todo = [...first.values()].filter(frame => noCache || !layers(frame).every(layer => store.has(keys[frame], layer)));
@@ -66,10 +66,13 @@ async function drawFrames({wanted, keys, store, open, shoot, layers = () => ['']
   let done = 0;
   try {
     if (todo.length) {
-      const workers = Math.max(1, Math.min(jobs, Math.ceil(todo.length / 20))), share = Math.ceil(todo.length / workers);
+      const workers = Math.max(1, Math.min(jobs, Math.ceil(todo.length / 20)));
       const report = () => { if (!quiet) process.stdout.write(`\r  drawing ${done}/${todo.length}`); };
+      // Dealt out in runs of half a second, in turn: the video's frames are then finished from its start to its end at the
+      // pace of all the browsers together, so the compositors (started beside this) find their first chunks early.
+      const run = Math.max(1, interleave);
       await Promise.all(Array.from({length: workers}, async (_, w) => {
-        const mine = todo.slice(w * share, (w + 1) * share), draft = await open(); drafts.push(draft);
+        const mine = todo.filter((_, i) => Math.floor(i / run) % workers === w), draft = await open(); drafts.push(draft);
         for (const frame of mine) {
           const pictures = await shoot(draft, frame);
           for (const [layer, data] of Object.entries(pictures)) store.put(keys[frame], data, layer);
@@ -159,14 +162,14 @@ export async function combineFootage(project, storyboard, scale, {only = null, s
   const {keys, under, person} = await clocked('working out which frames changed', () => footageFrameKeys(project, storyboard, timeline, {scale, frames, words: timeline.words, edl, browser: browserBinary()}));
   mkdirSync(outDir, {recursive: true});
 
-  const round = n => Math.round(n * 1000) / 1000;
+  const round = n => Math.round(n * 1000) / 1000, SIZE = Math.max(1, Math.round(fps / 2));      // frames in a chunk: half a second
   // With "layouts", the clip's windows for every frame (null where it simply fills the frame).
   const layout = timeline.layouts ? Array.from({length: frames}, (_, i) => windowsAt(storyboard, timeline.track, i / fps, timeline.format)) : null;
   const accents = [...new Set(timeline.events.map(e => e.theme).filter(Boolean))].map(themeDir), footage = join(dir, storyboard.footage.file);
   const plan = {themeDir: themeDir(), accentThemeDirs: accents, fps, frames, width: W, height: H, formatWidth: width, footage,
     // a style's grade ("style" in the storyboard, library/_shared/style.js) takes the place of the theme's look
     look: readStyle(storyboard)?.grade ? {name: 'style_grade', amount: 1, props: readStyle(storyboard).grade} : storyboard.footage.look ?? null, events: timeline.events, layout, zoom: Array.from({length: frames}, (_, i) => { const z = zoomAt(storyboard, timeline.track, i / fps); return [z.scale, z.cx, z.cy]; })};
-  const draw = (wanted, total = wanted.length) => drawFrames({wanted, keys, store, noCache, jobs, quiet: Boolean(only), total, layers: frame => ['', ...(under[frame] ? ['.u'] : []), ...(person[frame] ? ['.p'] : [])], open: () => openDraft(project, {width, height, scale, transparent: true}),
+  const draw = (wanted, total = wanted.length) => drawFrames({wanted, keys, store, noCache, jobs, quiet: Boolean(only), total, interleave: SIZE, layers: frame => ['', ...(under[frame] ? ['.u'] : []), ...(person[frame] ? ['.p'] : [])], open: () => openDraft(project, {width, height, scale, transparent: true}),
     shoot: async (draft, frame) => {
       await draft.evaluate(`window.draft.seek(${frame / fps})`);
       if (!under[frame] && !person[frame]) return {'': await draft.screenshot()};
@@ -192,7 +195,7 @@ export async function combineFootage(project, storyboard, scale, {only = null, s
 
   // The chunks: what each is made from, frame by frame. A frame's picture depends on its number (the clip's own frame, and the
   // grain of effects), its graphics, where the clip's windows are, and the look and effects on it at that moment.
-  const SIZE = Math.max(1, Math.round(fps / 2)), chunkStore = frameStore(project, W, H, 'mp4', 'chunks');
+  const chunkStore = frameStore(project, W, H, 'mp4', 'chunks');
   // Each chunk is keyed on the code of the effects actually on it (pipeline/effect_stamps.py), not the whole effects files,
   // so editing one effect re-makes only the chunks that effect is on. Without the per-effect fingerprints: the whole files.
   const fx = effectStamps(project, [themeDir(), ...accents], effectsPython()), fxStamp = name => fx ? fx.effects[name] ?? fx.builtin : null;
@@ -235,18 +238,24 @@ export async function combineFootage(project, storyboard, scale, {only = null, s
   /** Draw and composite the chunks of `list` that are not in the cache yet. */
   const makeChunks = async list => {
     const todo = list.filter(c => noCache || !chunkStore.has(c.key)), wanted = todo.flatMap(c => Array.from({length: c.end - c.first}, (_, i) => c.first + i));
-    const counts = await draw(wanted, list.reduce((n, c) => n + c.end - c.first, 0));
-    if (todo.length) {
-      const t = performance.now(), workers = Math.min(COMPOSITORS, todo.length), layers = layersFor(wanted), threads = Math.max(1, Math.floor(cpus().length / workers));
-      // Dealt out in turn, not in stretches: an effect that is slow to draw lasts for seconds, and as one stretch it would be
-      // all one process's work while the others sit finished. Each process keeps OpenCV to its share of the cores.
-      const files = Array.from({length: workers}, (_, n) => planFile({...layers, n, threads, chunks: todo.filter((_, i) => i % workers === n).map(c => ({first: c.first, end: c.end, file: c.file}))}));
-      try {
-        const codes = await Promise.all(files.map(file => new Promise(done => spawn(effectsPython(), [join(root, 'pipeline/composite.py'), file], {stdio: 'inherit'}).on('exit', done).on('error', () => done(1)))));
-        if (codes.some(code => code !== 0)) throw Error('Compositing failed.');
-      } finally { for (const file of files) rmSync(file, {force: true}); }
-      console.log(`Compositing: made ${todo.length} of ${list.length} half-second chunks (${list.length - todo.length} reused) in ${since(t)}`);
-    } else console.log(`Compositing: made 0 of ${list.length} half-second chunks (${list.length} reused)`);
+    const total = list.reduce((n, c) => n + c.end - c.first, 0);
+    if (!todo.length) { const counts = await draw(wanted, total); console.log(`Compositing: made 0 of ${list.length} half-second chunks (${list.length} reused)`); for (const c of list) chunkStore.touch(c.key); return {...counts, made: 0}; }
+    // The graphics are drawn and the chunks composited at the same time: the compositors start first, and each waits for
+    // the pictures of a chunk only as long as the browsers have not drawn them yet (the picture files' names are known
+    // before they exist). Drawing goes from the start of the video to its end, so the waits are short.
+    const t = performance.now(), workers = Math.min(COMPOSITORS, todo.length), layers = layersFor(wanted), threads = Math.max(1, Math.floor(cpus().length / workers));
+    // Dealt out in turn, not in stretches: an effect that is slow to draw lasts for seconds, and as one stretch it would be
+    // all one process's work while the others sit finished. Each process keeps OpenCV to its share of the cores.
+    const files = Array.from({length: workers}, (_, n) => planFile({...layers, n, threads, chunks: todo.filter((_, i) => i % workers === n).map(c => ({first: c.first, end: c.end, file: c.file}))}));
+    const compositors = files.map(file => spawn(effectsPython(), [join(root, 'pipeline/composite.py'), file], {stdio: 'inherit'}));
+    const composited = Promise.all(compositors.map(child => new Promise(done => child.on('exit', done).on('error', () => done(1)))));
+    let counts;
+    try {
+      try { counts = await draw(wanted, total); } catch (error) { for (const child of compositors) child.kill(); throw error; }      // nothing more to wait for
+      const codes = await composited;
+      if (codes.some(code => code !== 0)) throw Error('Compositing failed.');
+    } finally { for (const file of files) rmSync(file, {force: true}); }
+    console.log(`Compositing: made ${todo.length} of ${list.length} half-second chunks (${list.length - todo.length} reused), beside the drawing, in ${since(t)}`);
     for (const c of list) chunkStore.touch(c.key);
     return {...counts, made: todo.length};
   };
