@@ -157,8 +157,12 @@ def behind_person(image, layer, index):
 
 # ---------- layouts: the clip in one or two windows over a backdrop ----------
 unit = w / plan.get('formatWidth', w)          # plan numbers are storyboard pixels (1080 wide)
+_window_masks = {}
 def window_mask(pane, grow=0.0):
-    """Anti-aliased mask (float 0..1) of a pane's rounded, rotated window."""
+    """Anti-aliased mask (float 0..1) of a pane's rounded, rotated window. A window stays put for many frames at a time, so the
+    mask is kept by its geometry and handed out read-only."""
+    key = (grow, *(pane[k] for k in ('x', 'y', 'width', 'height', 'radius', 'rotate')))
+    if key in _window_masks: return _window_masks[key]
     x, y, pw, ph, r = (pane[k] * unit for k in ('x', 'y', 'width', 'height', 'radius')); x -= grow; y -= grow; pw += 2 * grow; ph += 2 * grow; r = min(r + grow if r else 0, pw / 2, ph / 2)
     if r > .5:
         pts = []
@@ -168,9 +172,16 @@ def window_mask(pane, grow=0.0):
     a = math.radians(pane['rotate']); cx, cy = x + pw / 2, y + ph / 2
     pts = np.array([[cx + (px - cx) * math.cos(a) - (py - cy) * math.sin(a), cy + (px - cx) * math.sin(a) + (py - cy) * math.cos(a)] for px, py in pts])
     mask = np.zeros((h, w), np.uint8); cv2.fillPoly(mask, [np.round(pts * 16).astype(np.int32)], 255, lineType=cv2.LINE_AA, shift=4)
-    return mask.astype(np.float32) / 255
+    mask = mask.astype(np.float32) / 255; mask.flags.writeable = False
+    if len(_window_masks) >= 16: _window_masks.clear()
+    _window_masks[key] = mask
+    return mask
+_flat = {}
 def backdrop_of(graded, spec):
-    if spec != 'blur': return np.full((h, w, 3), [int(spec[i:i + 2], 16) for i in (5, 3, 1)], np.uint8)
+    """The backdrop under the clip's windows: a flat colour (one array per colour, read-only: everything laid on it copies it first) or a blurred, enlarged, dimmed copy of the clip."""
+    if spec != 'blur':
+        if spec not in _flat: _flat[spec] = np.full((h, w, 3), [int(spec[i:i + 2], 16) for i in (5, 3, 1)], np.uint8); _flat[spec].flags.writeable = False
+        return _flat[spec]
     small = cv2.GaussianBlur(cv2.resize(graded, (max(2, w // 12), max(2, h // 12)), interpolation=cv2.INTER_AREA), (0, 0), max(.8, w * .035 / 12))
     big = cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32)
     big = cv2.warpAffine(big, np.float32([[1.3, 0, -.15 * w], [0, 1.3, -.15 * h]]), (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
@@ -182,15 +193,27 @@ def place(canvas, source, pane):
     if s < .8:                                   # shrink with area averaging first, so a small window stays clean
         source = cv2.resize(source, None, fx=s, fy=s, interpolation=cv2.INTER_AREA); m[:, :2] /= s
     picture = cv2.warpAffine(source, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
-    mask = window_mask(pane)
-    out = canvas.astype(np.float32)
+    mask, shade, ring = window_mask(pane), None, None
     if pane.get('shadow', 0) > .01:
         q = 8; soft = cv2.resize(mask, (w // q, h // q), interpolation=cv2.INTER_AREA)
         soft = cv2.warpAffine(cv2.GaussianBlur(soft, (0, 0), max(.6, 34 * unit / q)), np.float32([[1, 0, 0], [0, 1, 24 * unit / q]]), (w // q, h // q))
-        out *= 1 - cv2.resize(soft, (w, h), interpolation=cv2.INTER_LINEAR)[..., None] * .5 * pane['shadow'] * k
-    if pane.get('border', 0) > .1: ring = window_mask(pane, pane['border'] * unit)[..., None] * k; out = out * (1 - ring) + 255 * ring
-    mask = mask[..., None] * k
-    return (out * (1 - mask) + picture * mask).astype(np.uint8)
+        shade = cv2.resize(soft, (w, h), interpolation=cv2.INTER_LINEAR)
+    if pane.get('border', 0) > .1: ring = window_mask(pane, pane['border'] * unit)
+    # The window changes the canvas only where its mask, its shadow or its border is not zero; everywhere else the arithmetic
+    # below gives the canvas back exactly as it was. So it is done on that box alone (a half-frame window: half the work).
+    reach = mask > 0
+    if shade is not None: reach |= shade > 0
+    if ring is not None: reach |= ring > 0
+    box = drawn_box(reach)
+    if box is None: return canvas
+    y0, y1, x0, x1 = box
+    out = canvas[y0:y1, x0:x1].astype(np.float32)
+    if shade is not None: out *= 1 - shade[y0:y1, x0:x1, None] * .5 * pane['shadow'] * k
+    if ring is not None: edge = ring[y0:y1, x0:x1, None] * k; out = out * (1 - edge) + 255 * edge
+    part = mask[y0:y1, x0:x1, None] * k
+    result = canvas.copy()
+    result[y0:y1, x0:x1] = (out * (1 - part) + picture[y0:y1, x0:x1] * part).astype(np.uint8)
+    return result
 
 layout = plan.get('layout')        # per frame: None (the clip fills the frame, unzoomed) or {panes, backdrop}
 # The graphics are drawn (pipeline/combine.mjs, headless Chrome) while this runs: a picture not written yet is waited for.
