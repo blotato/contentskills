@@ -90,3 +90,15 @@ test('a caption is drawn again only when the face moves under its own phrase', a
     assert.ok(redrawn.every(t => t > at - .1 && t < at + 5), `${redrawn[0]} to ${redrawn.at(-1)}`);
   }
 });
+
+test('a graphic placed by the face is drawn again for a zoom while it is on screen, not for one elsewhere', async () => {
+  const at = words[10].start, shown = {piece: 'overlays/face-frame', theme: 'modern', start: at, end: at + 2};
+  const bare = s => { delete s.captionTrack; delete s.captions; s.zooms = []; s.layouts = []; s.overlays = [shown]; };
+  const before = await keysOf(board(bare));
+  const elsewhere = changed(before, await keysOf(board(s => { bare(s); s.zooms = [{start: at + 6, end: at + 7, scale: 1.3}]; }))).map(i => i / 30);
+  assert.equal(elsewhere.length, 0, `a zoom after the graphic has gone redrew ${elsewhere[0]} to ${elsewhere.at(-1)}`);
+  const under = changed(before, await keysOf(board(s => { bare(s); s.zooms = [{start: at + .5, end: at + 1, scale: 1.3}]; }))).map(i => i / 30);
+  assert.ok(under.length > 0 && under.every(t => t >= at - .1 && t < at + 2.1), `${under[0]} to ${under.at(-1)}`);
+  const laterLayout = changed(before, await keysOf(board(s => { bare(s); s.layouts = [{at: at + 6, to: 'bottom', ramp: 0}]; }))).map(i => i / 30);
+  assert.equal(laterLayout.length, 0, `a layout change after the graphic has gone redrew ${laterLayout[0]} to ${laterLayout.at(-1)}`);
+});
