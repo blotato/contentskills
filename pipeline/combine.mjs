@@ -97,15 +97,17 @@ async function drawFrames({wanted, keys, store, open, shoot, layers = () => ['']
  * seen is kept moment by moment in the project's cache, under a key of the graphics on screen then, so a change to one scene
  * looks at that scene again. A moment left out is written as it was last seen, or as empty.
  */
+let occupancyRuns = 0;
 export async function mapOccupancy(project, storyboard, timeline, outDir, {edl = null, frames = null, jobs = defaultJobs()} = {}) {
-  // One scratch folder per run: patches draw side by side and a make may run at the same time (each removed the
-  // others' frames when they shared out/.occupancy: "ENOENT … .occupancy/00176.png"). The map is written to a temp file
+  // One scratch folder per call: patches draw side by side and a make may run at the same time (each removed the
+  // others' frames when they shared out/.occupancy: "ENOENT … .occupancy/00176.png"), and inside a make the quality
+  // check's record (pipeline/qa.mjs recordLayout) maps while the combine does. The map is written to a temp file
   // and renamed, so a reader never sees half of it.
-  const {width, height} = timeline.format, shots = join(outDir, `.occupancy-${process.pid}`), rate = 5, map = join(outDir, 'occupancy.json');
+  const {width, height} = timeline.format, tag = `${process.pid}-${++occupancyRuns}`, shots = join(outDir, `.occupancy-${tag}`), rate = 5, map = join(outDir, 'occupancy.json');
   const CELL = 20, cols = Math.floor(width / CELL), rows = Math.floor(height / CELL), empty = '0'.repeat(Math.ceil(cols * rows / 8) * 2);      // as pipeline/occupancy.py packs them
   const count = Math.ceil(timeline.duration * rate - 1e-9), read = file => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } };
   const {keys, needed} = await mapKeys(project, storyboard, timeline, {rate, count, edl, browser: browserBinary(), frames: frames ?? []});
-  const keptFile = join(cacheDir(project), 'occupancy.json'), kept = read(keptFile) ?? {}, part = `${map}.${process.pid}.tmp`;
+  const keptFile = join(cacheDir(project), 'occupancy.json'), kept = read(keptFile) ?? {}, part = `${map}.${tag}.tmp`;
   const todo = keys.flatMap((key, i) => key && !kept[key] && (!frames || needed[i]) ? [i] : []);
   mkdirSync(outDir, {recursive: true});
   if (todo.length) {
@@ -128,7 +130,7 @@ export async function mapOccupancy(project, storyboard, timeline, outDir, {edl =
     } finally { rmSync(shots, {recursive: true, force: true}); rmSync(part, {force: true}); }
     const now = new Set(keys), all = Object.entries(kept), spare = all.filter(([key]) => !now.has(key)).slice(-2000);      // this video's moments, and the latest of earlier versions of it
     mkdirSync(cacheDir(project), {recursive: true});
-    writeFileSync(`${keptFile}.${process.pid}.tmp`, JSON.stringify(Object.fromEntries([...spare, ...all.filter(([key]) => now.has(key))]))); renameSync(`${keptFile}.${process.pid}.tmp`, keptFile);
+    writeFileSync(`${keptFile}.${tag}.tmp`, JSON.stringify(Object.fromEntries([...spare, ...all.filter(([key]) => now.has(key))]))); renameSync(`${keptFile}.${tag}.tmp`, keptFile);
   }
   const last = read(map), before = last?.frames?.length === count && last.cols === cols && last.rows === rows ? last.frames : null;
   const text = JSON.stringify({fps: rate, cols, rows, cell: CELL, frames: keys.map((key, i) => key ? kept[key] ?? before?.[i] ?? empty : empty)});
