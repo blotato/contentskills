@@ -191,15 +191,16 @@ layout = plan.get('layout')        # per frame: None (the clip fills the frame, 
 # The graphics are drawn (pipeline/combine.mjs, headless Chrome) while this runs: a picture not written yet is waited for.
 # The frame store writes each file whole (to a temporary name, then a rename), so a file that exists is complete.
 WAIT_LIMIT = float(os.environ.get('CONTENTSKILLS_LAYER_WAIT_S', 1200))
+UNREADABLE_LIMIT = 60      # a file that is there but cannot be opened: on Windows the virus scanner holds a new file, under load for many seconds
 def picture(file):
     """A graphics picture, read once it is there. Stops with a plain message if the drawing never delivers it. A file that
-    is there but cannot be read yet (on Windows a virus scanner may hold a new file for a moment) is tried again for a few seconds."""
+    is there but cannot be read yet (on Windows a virus scanner may hold a new file for a while) is tried again for up to a minute."""
     waited = 0.0
     while True:
         if os.path.exists(file):
             image = cv2.imread(file, cv2.IMREAD_UNCHANGED)
             if image is not None: return image
-            if waited >= 10: sys.exit(f'The graphics picture {file} is there but cannot be read.')
+            if waited >= UNREADABLE_LIMIT: sys.exit(f'The graphics picture {file} is there but cannot be read.')
         elif waited >= WAIT_LIMIT: sys.exit(f'The graphics picture {file} was never drawn.')
         time.sleep(.05); waited += .05
 last = None
