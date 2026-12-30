@@ -20,6 +20,7 @@
 // When in doubt a frame is drawn again: a piece that loads things in ways this file cannot follow is fingerprinted
 // with its whole theme. `--no-cache` ignores the cache altogether and draws everything.
 import {settings} from './settings.mjs';
+import {canonical} from './scenes.js';
 import {browserGpuMode} from './browser.mjs';
 import {createHash} from 'node:crypto';
 import {closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync} from 'node:fs';
@@ -35,7 +36,9 @@ import {captionGroup} from '../library/_shared/style.js';
 import {captionBox} from '../library/_shared/placement.js';
 
 const VERSION = 2;                                   // bump to throw every cached frame away
-export const sha = value => createHash('sha1').update(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value)).digest('hex');
+// Objects are hashed with their keys in order (pipeline/scenes.js canonical): a storyboard read back from the database comes
+// with its keys in another order than the pipeline wrote them, and the same overlay must give the same key either way.
+export const sha = value => createHash('sha1').update(typeof value === 'string' || Buffer.isBuffer(value) ? value : canonical(value)).digest('hex');
 const memo = (store, key, make) => { if (!store.has(key)) store.set(key, make()); return store.get(key); };
 
 // ---------- fingerprints of files ----------
