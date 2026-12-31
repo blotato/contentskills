@@ -410,8 +410,9 @@ async function runClaimed(deps: JobDeps, job: Selectable<JobsTable>): Promise<vo
       if (firstVideo) firstVideo = 'created';
     }
     // Record which voice actually narrated the video (including when an online voice fell back to Kokoro).
+    // Only attach voice metadata when the job succeeded, so a failed run never reports an earlier run's voice/voice.json.
     let voiceUsed: { provider: string; voice?: string; fallbackFrom?: string } | undefined;
-    if (job.kind === 'voice' || job.kind === 'make') {
+    if (exitCode === 0 && (job.kind === 'voice' || job.kind === 'make')) {
       const voiceFile = join(workspace.dir, 'voice/voice.json');
       if (existsSync(voiceFile)) {
         try {
@@ -435,7 +436,7 @@ async function runClaimed(deps: JobDeps, job: Selectable<JobsTable>): Promise<vo
       await finish('succeeded', { files, log, ...(voiceUsed ? { voice: voiceUsed } : {}) });
     } else {
       const lastLines = log.trim().split('\n').slice(-12).join('\n');
-      await finish('failed', { files, log, ...(voiceUsed ? { voice: voiceUsed } : {}), error: lastLines || `The job stopped with exit code ${exitCode}.` });
+      await finish('failed', { files, log, error: lastLines || `The job stopped with exit code ${exitCode}.` });
     }
     deps.log.info({ jobId, kind: job.kind, exitCode, files: files.length }, 'job finished');
   } catch (error) {

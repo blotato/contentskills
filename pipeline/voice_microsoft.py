@@ -12,7 +12,7 @@ Optional bilingual mode: set "englishTerms" (list of English words/phrases) and 
 and "englishSpeak" (pronunciation overrides) so English terms inside a non-English narration are spoken in native English.
 "speed" is applied afterwards with ffmpeg atempo (pitch kept), like the other voices; word timings are scaled to match.
 """
-import asyncio, base64, json, os, re, shutil, subprocess, sys, tempfile
+import asyncio, base64, json, math, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 try:
@@ -30,6 +30,7 @@ MAX_TERM_CHARS = 80
 MAX_SPEAK_ENTRIES = 50
 MAX_SPEAK_CHARS = 120
 MAX_SEGMENTS_PER_SHOT = 25
+# Counts calls to edge_tts.Communicate (the package may split a long segment into multiple requests internally, bounded by MAX_SYNTHESIS_CHARS).
 MAX_SYNTHESIS_CALLS = 200
 MAX_SYNTHESIS_CHARS = 25000
 VOICE_NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9-]{0,99}$')
@@ -150,6 +151,21 @@ def decode_mp3_to_wav(mp3_bytes, out_wav, speed):
     finally:
         tmp_path.unlink(missing_ok=True)
     return ffprobe_duration(out_wav)
+
+
+def valid_cached_words(words):
+    """Return True only when every cached word timing entry has a string text and finite numeric start/end."""
+    return isinstance(words, list) and all(
+        isinstance(w, dict)
+        and isinstance(w.get('text'), str)
+        and not isinstance(w.get('start'), bool)
+        and isinstance(w.get('start'), (int, float))
+        and math.isfinite(w['start'])
+        and not isinstance(w.get('end'), bool)
+        and isinstance(w.get('end'), (int, float))
+        and math.isfinite(w['end'])
+        for w in words
+    )
 
 
 def shot_call_cost(text, english_terms, english_speak):
@@ -303,7 +319,7 @@ def main():
                     and head.get('config') == config
                     and isinstance(head.get('audio'), str)
                     and bool(head.get('audio'))
-                    and isinstance(head.get('words'), list)
+                    and valid_cached_words(head.get('words'))
                     and bool(base64.b64decode(head['audio'], validate=True))
                 )
             except (ValueError, AttributeError):
