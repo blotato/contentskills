@@ -3,7 +3,7 @@ import type { Selectable } from 'kysely';
 import { openSecret, sectionOfScene } from '@contentskills/shared';
 import type { ObjectStorage } from '@contentskills/storage';
 import { existsSync } from 'node:fs';
-import { copyFile, cp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runCarouselJob } from './carousel';
 import { commandsFor, STYLE_REFERENCE } from './commands';
@@ -117,10 +117,20 @@ async function runClaimed(deps: JobDeps, job: Selectable<JobsTable>): Promise<vo
   const { db } = deps;
   const jobId = job.id;
 
-  const finish = (status: 'succeeded' | 'failed', fields: { error?: string | null; files?: string[]; log?: string }) =>
+  const finish = (
+    status: 'succeeded' | 'failed',
+    fields: { error?: string | null; files?: string[]; log?: string; voice?: { provider: string; voice?: string; fallbackFrom?: string } },
+  ) =>
     db
       .updateTable('jobs')
-      .set({ status, finished_at: new Date(), step: null, error: fields.error ?? null, result: json({ files: fields.files ?? [] }), ...(fields.log === undefined ? {} : { log: fields.log }) })
+      .set({
+        status,
+        finished_at: new Date(),
+        step: null,
+        error: fields.error ?? null,
+        result: json({ files: fields.files ?? [], ...(fields.voice ? { voice: fields.voice } : {}) }),
+        ...(fields.log === undefined ? {} : { log: fields.log }),
+      })
       .where('id', '=', jobId)
       .execute();
 
@@ -399,8 +409,31 @@ async function runClaimed(deps: JobDeps, job: Selectable<JobsTable>): Promise<vo
       await db.updateTable('projects').set({ made_at: new Date() }).where('id', '=', project.id).where('made_at', 'is', null).execute();
       if (firstVideo) firstVideo = 'created';
     }
+    // Record which voice actually narrated the video (including when an online voice fell back to Kokoro).
+    // Only attach voice metadata when the job succeeded, so a failed run never reports an earlier run's voice/voice.json.
+    let voiceUsed: { provider: string; voice?: string; fallbackFrom?: string } | undefined;
+    if (exitCode === 0 && (job.kind === 'voice' || job.kind === 'make')) {
+      const voiceFile = join(workspace.dir, 'voice/voice.json');
+      if (existsSync(voiceFile)) {
+        try {
+          const { size } = await stat(voiceFile);
+          if (size <= 4 * 1024 * 1024) {
+            const parsed = JSON.parse(await readFile(voiceFile, 'utf8')) as Record<string, unknown>;
+            if (typeof parsed.provider === 'string' && parsed.provider) {
+              voiceUsed = {
+                provider: parsed.provider.slice(0, 100),
+                ...(typeof parsed.voice === 'string' && parsed.voice ? { voice: parsed.voice.slice(0, 100) } : {}),
+                ...(parsed.provider === 'kokoro' && parsed.fallbackFrom === 'microsoft' ? { fallbackFrom: 'microsoft' } : {}),
+              };
+            }
+          }
+        } catch {
+          // Malformed or oversized voice.json: omit metadata rather than failing the job.
+        }
+      }
+    }
     if (exitCode === 0) {
-      await finish('succeeded', { files, log });
+      await finish('succeeded', { files, log, ...(voiceUsed ? { voice: voiceUsed } : {}) });
     } else {
       const lastLines = log.trim().split('\n').slice(-12).join('\n');
       await finish('failed', { files, log, error: lastLines || `The job stopped with exit code ${exitCode}.` });
