@@ -10,6 +10,7 @@ app safe zone grey) next to the video. Exit code 0 = PASS (warnings allowed), 1 
 The checks and the loop around them are described in skills/quality-check/SKILL.md.
 """
 import argparse, difflib, json, os, re, subprocess, sys, unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import cv2
 import numpy as np
@@ -329,11 +330,12 @@ def spoken_forms(folder):
     return {norm(w.get('text', '')): [norm(s) for s in w['spoken'] if norm(s)] for w in words if isinstance(w, dict) and w.get('spoken')}
 
 
-def check_heard(video, folder, lay, issues, info):
-    """Listen to the finished video and compare: every word heard should be in the captions around that moment, and every caption word should be heard."""
+def check_heard(video, folder, lay, issues, info, listen=transcribe):
+    """Listen to the finished video and compare: every word heard should be in the captions around that moment, and every caption word should be heard.
+    `listen`: how to get the words heard (main starts the transcriber early and hands its result over here)."""
     if not lay or not lay.get('captions') or not lay.get('words'): return
     forms = spoken_forms(folder)
-    heard = transcribe(video, folder)
+    heard = listen(video, folder)
     if heard is None:
         issues.append(dict(check='captions-heard', level=WARN, msg='could not listen to the video, so the captions were only checked against words.json', fix='install the transcriber: npm run setup')); return
     frames, step = lay['frames'], 1 / lay['fps']
@@ -384,8 +386,21 @@ def lum(c):
     return .2126 * c[..., 0] + .7152 * c[..., 1] + .0722 * c[..., 2]
 
 
-def check_readability(lay, issues, video=None, p=None):
-    """Caption letters big enough and in contrast with what is behind them; text inside graphics not too small."""
+def caption_moments(lay):
+    """The sampled frames (two a second) whose caption has no box or outline of its own, so its contrast is read off the
+    picture behind it: ({frame: (caption, run, t)}, frames between samples). Matches the exact source frames ffmpeg selects."""
+    step = max(1, round(lay['fps'] / 2)); found = {}
+    for frame, record in enumerate(lay['frames']):
+        c = record.get('caption')
+        if not c or frame % step: continue
+        for r in c.get('runs', []):
+            if r.get('ratio') is None: found.setdefault(frame, (c, r, record['t']))
+    return found, step
+
+
+def check_readability(lay, issues, video=None, p=None, behind=None):
+    """Caption letters big enough and in contrast with what is behind them; text inside graphics not too small.
+    `behind`: the picture at the caption moments (caption_background), when main has read it already."""
     if not lay: return
     sx = lay['W'] / 1080; step = 1 / lay['fps']
     caps = [(f['t'], f['caption']) for f in lay['frames'] if f.get('caption')]
@@ -394,24 +409,20 @@ def check_readability(lay, issues, video=None, p=None):
                                 fix='a bigger caption style, or shorter phrases (captionBreaks) and more room so placement does not have to shrink them'))
     elif small: issues.append(dict(check='text-size', level=WARN, at=small[0], msg='caption letters under 34 px at ' + fmt(ranges(small, step * 2)), fix='a bigger caption style, or shorter phrases so they keep full size'))
     # contrast: against the caption's own box or outline when it has one, else against the picture behind it
-    low, poor, worst, open_runs = [], [], (99, None), {}
-    sample_step = max(1, round(lay['fps'] / 2))
-    for frame, record in enumerate(lay['frames']):
+    low, poor, worst = [], [], (99, None)
+    for record in lay['frames']:
         c = record.get('caption')
         if not c: continue
         t = record['t']
         for r in c.get('runs', []):
-            if r.get('ratio') is not None:
-                q = r['ratio']
-            else:
-                # Match the exact source frame selected by ffmpeg, including at shot boundaries.
-                if frame % sample_step == 0: open_runs.setdefault(frame, (c, r, t))
-                continue
+            q = r.get('ratio')
+            if q is None: continue
             if q < 3: low.append(t)
             elif q < 4.5: poor.append(t)
             worst = min(worst, (q, t))
+    open_runs, sample_step = caption_moments(lay)
     if open_runs and video and p and p['w']:
-        pics = caption_background(video, p, open_runs, sample_step)
+        pics = caption_background(video, p, open_runs, sample_step) if behind is None else behind
         for frame, im in pics.items():
             c, r, t = open_runs[frame]; k = p['w'] / lay['W']
             x0, y0, x1, y1 = [int(v * k) for v in (r.get('rect') or c['rect'])]; crop = im[max(0, y0):max(0, y1), max(0, x0):max(0, x1)].reshape(-1, 3)
@@ -452,9 +463,9 @@ def sheet(video, p, lay, issues, out):
     w, h = p['w'], p['h']
     flagged, spread = [i['at'] for i in issues if 'at' in i], [p['dur'] * (k + .5) / 8 for k in range(8)]
     kx, ky = (w / lay['W'], h / lay['H']) if lay else (w / 1080, h / 1920)
-    tiles = []
-    for t in sorted({round(x, 2) for x in flagged + spread})[:12]:
-        picture = _still(video, t, w, h)
+    tiles, moments = [], sorted({round(x, 2) for x in flagged + spread})[:12]
+    with ThreadPoolExecutor(max_workers=6) as pool: pictures = list(pool.map(lambda t: _still(video, t, w, h), moments))
+    for t, picture in zip(moments, pictures):
         if picture is None: continue
         outline = lambda b, colour, thick: cv2.rectangle(picture, (int(b[0] * kx), int(b[1] * ky)), (int(b[2] * kx), int(b[3] * ky)), colour, thick)
         nearest = min(lay['frames'], key=lambda f: abs(f['t'] - t)) if lay and lay['frames'] else None
@@ -502,11 +513,22 @@ def main():
     lay = json.load(open(lp)) if os.path.isfile(lp) and os.path.getmtime(lp) >= os.path.getmtime(video) - 600 else None
     if lay: lay['captions_on_graphics'] = captions_on_graphics(folder)
     p = probe(video); info = {'video': os.path.abspath(video), 'size': f"{p['w']}x{p['h']}", 'fps': round(p['fps'], 2), 'duration': round(p['dur'], 2)}
-    check_format(p, issues); check_audio(video, p, issues, info, no_voice(folder)); check_mix(folder, video, issues); check_picture(video, p, issues)
-    if lay:
-        check_layout(lay, issues, info); check_sync(lay, issues, info); check_heard(video, folder, lay, issues, info); check_readability(lay, issues, video, p)
-    else: issues.append(dict(check='layout', level=WARN, msg='no layout.json for this video, so captions and placement were not checked',
-                             fix='make the video with npm run make (it writes out/layout.json); otherwise look at the sheet yourself'))
+    # The slow checks each run ffmpeg or the transcriber over the whole video; they run side by side, each into a list of its
+    # own, and report in the usual order. The picture behind the captions is read meanwhile as well.
+    audio_found, mix_found, picture_found = [], [], []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        heard = pool.submit(transcribe, video, folder) if lay and lay.get('captions') and lay.get('words') else None
+        audio = pool.submit(check_audio, video, p, audio_found, info, no_voice(folder))
+        picture = pool.submit(check_picture, video, p, picture_found)
+        behind = pool.submit(caption_background, video, p, *caption_moments(lay)) if lay and p['w'] else None
+        check_format(p, issues); check_mix(folder, video, mix_found); audio.result(); picture.result()
+        issues += audio_found + mix_found + picture_found
+        if lay:
+            check_layout(lay, issues, info); check_sync(lay, issues, info)
+            check_heard(video, folder, lay, issues, info, listen=lambda *_: heard.result())
+            check_readability(lay, issues, video, p, behind=behind.result() if behind else None)
+        else: issues.append(dict(check='layout', level=WARN, msg='no layout.json for this video, so captions and placement were not checked',
+                                 fix='make the video with npm run make (it writes out/layout.json); otherwise look at the sheet yourself'))
     sheet_path = None if args.no_sheet else sheet(video, p, lay, issues, os.path.join(folder, 'qa.png'))
     report(issues, info, os.path.join(folder, 'qa.json'), args.json, f"{info['size']}, {info['fps']} fps, {info['duration']} s" + (f", {info['lufs']:.1f} LUFS" if 'lufs' in info else ''), sheet_path, findings_exit=findings_exit)
 
