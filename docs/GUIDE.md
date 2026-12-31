@@ -400,3 +400,7 @@ By default, headless Chrome renders with SwiftShader (software rendering, 4 work
   (SSIM 0.996 → 0.993 against the source on the test machine), so it is a choice, never the default. An encoder that is
   not built into ffmpeg or does not run on the machine falls back to libx264 with a warning. The encoder is part of the
   chunk cache key, so chunks made with different encoders never mix.
+- `CONTENTSKILLS_TRANSCRIBE_BEAM`: unset by default (faster-whisper's beam width 5). Set `1` to `10`. The recogniser hears the
+  take for the captions (edit_clip) and listens to the finished video in the quality check; at `1` (greedy decoding) each
+  listen takes about a third less time for a small loss of accuracy on hard words, so it is a choice, never the default.
+  The width is written into the transcript (`words.json`, `out/heard.json`), and a check made with another width listens again.

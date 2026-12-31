@@ -6,8 +6,10 @@ pipeline/languages.json names it as its "transcriber", such as Greek) are pinned
 to write down fillers and restarts (um, uh, repeated words) so the clean-up edit can find and cut them.
 --clean turns that off. A short recording (one line of a voiceover) is only heard reliably without it. --names gives
 the recogniser the spelling of names it could not know. Word times are its estimates, good to a few hundredths of a second.
+CONTENTSKILLS_TRANSCRIBE_BEAM (1-10, default 5) is the recogniser's beam width: 1 (greedy) listens about a third faster at
+a small cost in accuracy; the setting is written into the transcript's "transcriber" so a later check knows how it was heard.
 """
-import hashlib, json, shutil, subprocess, sys
+import hashlib, json, os, shutil, subprocess, sys
 from pathlib import Path
 import numpy as np
 from faster_whisper import WhisperModel, download_model
@@ -54,6 +56,14 @@ VERBATIM = {
     'en': 'Um, uh, so, like, you know, I, I mean, uh, okay.',
     'el': 'Εμ, εεε, λοιπόν, δηλαδή, ξέρεις, εγώ, εγώ, εεε, εντάξει.',
 }
+
+
+def beam_width():
+    """CONTENTSKILLS_TRANSCRIBE_BEAM, 1-10; unset is 5 (faster-whisper's default)."""
+    raw = os.environ.get('CONTENTSKILLS_TRANSCRIBE_BEAM', '').strip()
+    if not raw: return 5
+    if not raw.isdigit() or not 1 <= int(raw) <= 10: sys.exit(f'CONTENTSKILLS_TRANSCRIBE_BEAM must be a whole number from 1 to 10, not "{raw}".')
+    return int(raw)
 
 
 def model_for(language):
@@ -131,15 +141,15 @@ def main():
     # picture (0.13 s on a phone), and first_pts=0 pads that gap instead of silently dropping it.
     decoded = subprocess.run(['ffmpeg', '-v', 'error', '-i', source, '-vn', '-ac', '1', '-ar', '16000', '-af', 'aresample=async=1:first_pts=0', '-f', 'f32le', '-'], capture_output=True)
     if decoded.returncode != 0 or not decoded.stdout: sys.exit('Could not read the audio of ' + source + '\n' + decoded.stderr.decode()[-500:])
-    effective_lang = 'en' if name.endswith('.en') else language
+    effective_lang = 'en' if name.endswith('.en') else language; beam = beam_width()
     segments, info = model.transcribe(np.frombuffer(decoded.stdout, dtype=np.float32), language=effective_lang, word_timestamps=True, vad_filter=True,
-                                      condition_on_previous_text=False, beam_size=5, initial_prompt=verbatim, hotwords=names or None)
+                                      condition_on_previous_text=False, beam_size=beam, initial_prompt=verbatim, hotwords=names or None)
     words = []
     for segment in segments:
         for word in segment.words or []:
             text = word.word.strip()
             if text and word.end > word.start: words.append({'text': text, 'start': round(float(word.start), 3), 'end': round(float(word.end), 3)})
-    Path(output).write_text(json.dumps({'source': Path(source).name, 'transcriber': f'faster-whisper {name} (local)', 'language': effective_lang, 'duration': round(float(info.duration), 3), 'words': words}, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+    Path(output).write_text(json.dumps({'source': Path(source).name, 'transcriber': f'faster-whisper {name} (local' + (f', beam {beam})' if beam != 5 else ')'), 'language': effective_lang, 'duration': round(float(info.duration), 3), 'words': words}, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
     print(f'Transcribed {len(words)} words locally ({effective_lang}) -> {output}')
 
 

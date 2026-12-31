@@ -297,6 +297,14 @@ def heard_language(folder):
     return table.get(code, {}).get('whisper') or code.split('-')[0]
 
 
+def heard_as_set(words_file):
+    """The words in a transcript file, if it was heard with the current CONTENTSKILLS_TRANSCRIBE_BEAM (the transcriber's name in the
+    file carries the beam when it is not the default 5); None when the setting has changed since, so the video is heard again."""
+    data = json.load(open(words_file)); found = re.search(r'beam (\d+)', data.get('transcriber') or '')
+    raw = os.environ.get('CONTENTSKILLS_TRANSCRIBE_BEAM', '').strip(); wanted = int(raw) if raw.isdigit() else 5
+    return data['words'] if (int(found.group(1)) if found else 5) == wanted else None
+
+
 def transcribe(video, folder):
     """What is actually heard in the finished video (local faster-whisper, cached in out/heard.json). None if the transcriber is not installed."""
     cache, stamp_file = os.path.join(folder, 'heard.json'), os.path.join(folder, 'heard-audio.txt')
@@ -305,14 +313,14 @@ def transcribe(video, folder):
     # older stamps written before language support have no space and were always heard as English)
     raw_stamp = open(stamp_file).read().strip() if os.path.isfile(stamp_file) else ''
     heard_in = raw_stamp.rsplit(' ', 1)[1] if ' ' in raw_stamp else 'en'
-    if os.path.isfile(cache) and os.path.getmtime(cache) >= os.path.getmtime(video) and heard_in == language: return json.load(open(cache))['words']
+    if os.path.isfile(cache) and os.path.getmtime(cache) >= os.path.getmtime(video) and heard_in == language and (heard := heard_as_set(cache)) is not None: return heard
     # a re-make that changed only the picture keeps the very same sound: what was heard last time still holds
     # (a fingerprint of the decoded audio, a second or two, against a minute or more of listening again)
     r = run('ffmpeg', '-v', 'error', '-i', video, '-map', '0:a:0', '-f', 'md5', '-')
     md5 = r.stdout.strip() if r.returncode == 0 else None
     audio = (md5 + ' ' + language) if md5 else None      # the language is part of the fingerprint: the same sound heard as another language is a new listen
-    if audio and os.path.isfile(cache) and os.path.isfile(stamp_file) and (raw_stamp == audio or (language == 'en' and raw_stamp == md5)):
-        os.utime(cache); return json.load(open(cache))['words']
+    if audio and os.path.isfile(cache) and os.path.isfile(stamp_file) and (raw_stamp == audio or (language == 'en' and raw_stamp == md5)) and (heard := heard_as_set(cache)) is not None:
+        os.utime(cache); return heard
     py = os.path.join(ROOT, '.tools/venv-transcribe', 'Scripts/python.exe' if os.name == 'nt' else 'bin/python')
     if not os.path.isfile(py): return None
     r = subprocess.run([py, os.path.join(ROOT, 'pipeline/transcribe.py'), video, cache, os.path.join(ROOT, '.tools/transcribe-models'), '--clean', '--language', language], capture_output=True, text=True)
