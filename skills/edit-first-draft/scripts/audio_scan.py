@@ -57,7 +57,7 @@ print("--- isolated short bursts (<=200ms, >=100ms quiet each side)")
 bursts = []
 for k in range(1, len(m) - 1):
     a, b = m[k]
-    if (b - a) <= 20 and a - m[k - 1][1] >= 10 and m[k + 1][0] - b >= 10 and a * 10 > 20000:
+    if (b - a) <= 20 and a - m[k - 1][1] >= 10 and m[k + 1][0] - b >= 10:
         pk = float(rms[a:b].max() / lvl)
         if pk >= 0.3:
             bursts.append((a * 10, b * 10, round(pk, 2), (a - m[k - 1][1]) * 10, (m[k + 1][0] - b) * 10))
@@ -77,7 +77,7 @@ for a, b, w, p in words:
 print("--- word gaps >=300ms (start end len peak mean)")
 for k in range(len(words) - 1):
     a, b = words[k][1], words[k + 1][0]
-    if b - a >= 300 and a > 20000:
+    if b - a >= 300:
         seg = rms[a // 10: b // 10]
         print(a, b, b - a, round(float(seg.max() / lvl), 2), round(float(seg.mean() / lvl), 2), "|", ctx(a, b))
 print("--- quiet runs >=260ms")
@@ -87,7 +87,7 @@ while i < n:
         j = i
         while j < n and quiet[j]:
             j += 1
-        if (j - i) * 10 >= 260 and i * 10 > 20000:
+        if (j - i) * 10 >= 260:
             print(i * 10, j * 10, (j - i) * 10, "|", ctx(i * 10, j * 10))
         i = j
     else:
