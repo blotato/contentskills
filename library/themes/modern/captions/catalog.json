@@ -28,6 +28,11 @@
       "backed": true
     },
     {
+      "id": "coal-pop",
+      "group": "Word highlight",
+      "backed": true
+    },
+    {
       "id": "one-word",
       "group": "Build-up"
     },

@@ -18,6 +18,9 @@ const EDGE = 76;                               // a phone taller than 9:16 trims
 const FEATHER = 10;                            // px over which the straight edge fades where the take itself cut off an arm or a shoulder
 const HOLD = 1.5;                              // a background this much too short (seconds) waits on its last frame; a shorter one starts again
 const WORDS = {middle: 1555, height: 170, button: 945, air: 16};      // the captions' lane: its height in the frame, and the app's buttons on the right
+const MIDDLE = {x: 140, y: 924, width: 800, height: 120};             // the captions' other lane ("captionsAt": "middle"): one line across the middle, just above the speaker's head
+const TITLE = {middle: 845, size: 74, pitch: 1.35, most: 2};          // the opening title: the middle of its block down the frame, its letters, its lines
+const PALE = 90;                               // how light (0..255) the picture behind the title's black boxes has to be for them to stand out
 const r3 = x => Math.round(x * 1000) / 1000, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const bare = s => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const median = list => { const s = [...list].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
@@ -49,6 +52,12 @@ export function placeSpeaker(seen, from, to, want) {
   return {scale, x: Math.round(right ? Math.max(x, W - w) : Math.min(x, 0)), y: Math.round(y)};
 }
 
+/** The part of the frame the speaker can be in, over all shots: [x, y, width, height], whole and even numbers, as a video file needs them. */
+export function boxOf(shots) {
+  const low = at => Math.max(0, Math.floor(Math.min(...shots.map(s => s[at])) / 2) * 2), high = (at, size) => Math.min(size, Math.ceil(Math.max(...shots.map(s => s[at] + size * s.scale)) / 2) * 2);
+  const x = low('x'), y = low('y'); return [x, y, high('x', W) - x, high('y', H) - y];
+}
+
 /** The face through the finished video, in the form pipeline/faces.py writes ([seconds, x, y, w, h, age]), from where it is in
  *  the take and where the take went. Smoothed inside a shot, never across a cut. */
 export function trackOf(seen, shots) {
@@ -70,6 +79,44 @@ export function captionLane(track, side) {
   const right = side !== 'left', edges = track.map(([, x, , w]) => (right ? x - .18 * w : x + 1.18 * w) * W).sort((a, b) => right ? a - b : b - a);
   const inner = edges[Math.floor(edges.length * .01)], from = right ? EDGE : inner + WORDS.air, to = right ? inner - WORDS.air : WORDS.button;
   return to - from < 240 ? null : {x: Math.round(from), y: WORDS.middle - WORDS.height / 2, width: Math.round(to - from), height: WORDS.height};
+}
+
+/** The lane across the middle of the frame, for captions above the speaker's head. An error when the face reaches up into it. */
+export function middleLane(track) {
+  const top = Math.min(...track.map(t => t[2])) * H, low = MIDDLE.y + MIDDLE.height;
+  if (top < low) throw Error(`"captionsAt": "middle" puts the captions down to ${low} px of the ${H}, and the speaker's face reaches up to ${Math.round(top)}. Give "speaker" a smaller "size" or a larger "y".`);
+  return {...MIDDLE};
+}
+
+/** The opening title as the spec asks for it: {lines, until}, or null without one. */
+export function hookOf(hook, duration) {
+  if (hook === undefined || hook === null || hook === false) return null;
+  const lines = [].concat(hook.lines ?? []), until = hook.until ?? 4;
+  if (!lines.length || lines.length > TITLE.most || lines.some(line => typeof line !== 'string' || !line.trim())) throw Error('"hook" needs "lines": the title on one or two lines, such as {"lines": ["The town that", "moved overnight"]}.');
+  if (!(typeof until === 'number' && until >= 1 && until <= 8)) throw Error(`"hook": "until" is when the title goes, in seconds, from 1 to 8. Got ${JSON.stringify(until)}.`);
+  return {lines, until: Math.min(until, duration)};
+}
+
+/** The title on the storyboard: black boxes with white words, whole and still from the first frame. The captions wait until it has
+ *  gone. What the user added stays; the title and the wait of the build before are replaced. */
+export function withHook(storyboard, hook) {
+  const overlays = (storyboard.overlays ?? []).filter(o => !o.props?.hook), captionTrack = (storyboard.captionTrack ?? []).filter(c => !c.hook);
+  if (hook) {
+    const y = Math.round(TITLE.middle - (hook.lines.length - 1) * TITLE.size * TITLE.pitch / 2);
+    overlays.unshift({piece: 'overlays/label-tabs', start: 0, end: hook.until, sound: null, props: {hook: true, lines: hook.lines, y, size: TITLE.size, pitch: TITLE.pitch, fill: '#000000', color: '#FFFFFF'}});
+    captionTrack.unshift({start: 0, end: hook.until, hide: true, hook: true});
+  }
+  return {...storyboard, overlays, captionTrack};
+}
+
+/** How light the picture is around the title (0..255) at some moments: the middle of a band as wide as the words, a little
+ *  higher and lower than the boxes. Black boxes disappear on a dark coat or a night sky, and no other check sees that. */
+function behindTitle(file, hook) {
+  const tall = Math.round(hook.lines.length * TITLE.size * TITLE.pitch) + 40, top = Math.round(TITLE.middle - tall / 2);
+  return [0, hook.until / 2, Math.max(0, hook.until - .2)].map(at => {
+    const {stdout} = spawnSync('ffmpeg', ['-v', 'error', '-ss', String(at), '-i', file, '-frames:v', '1', '-vf', `crop=760:${tall}:160:${top},scale=1:1:flags=area,format=gray`, '-f', 'rawvideo', '-']);
+    return {at: r3(at), light: stdout?.length ? stdout[0] : null};
+  }).filter(m => m.light !== null);
 }
 
 /** Which frame of the background is under each frame of the video. `length`: how many frames the background has; `start`: the
@@ -150,6 +197,8 @@ export default async function build(ctx) {
     if (typeof spec[key] !== 'string') throw Error(`The spec needs "${key}": ${what}.`);
     if (!existsSync(ctx.resolve(spec[key]))) throw Error(`"${key}": there is no file ${spec[key]}. A path in the spec is relative to the spec file.`);
   }
+  if (![undefined, 'beside', 'middle'].includes(spec.captionsAt)) throw Error(`"captionsAt" is "beside" (the face) or "middle" (one line above the head). Got ${JSON.stringify(spec.captionsAt)}.`);
+  hookOf(spec.hook, Infinity);      // a mistake in the title is said before the slow part
   const speaker = speakerOf(spec.speaker), beats = spec.beats ?? [], cutout = join(ctx.templateDir, 'cutout.py'), work = join(dir, '.green-screen');
   if (!Array.isArray(beats)) throw Error('"beats" is a list: [{"says": "the first words", "from": 0, "to": 2.4}, …].');
   mkdirSync(work, {recursive: true});
@@ -181,8 +230,8 @@ export default async function build(ctx) {
     const starts = shotsOf(seen), shots = starts.map((from, i) => ({from, to: starts[i + 1] ?? count})).map(shot => ({...shot, ...placeSpeaker(seen, shot.from, shot.to, speaker)}));
     const first = shots.find(shot => shot.scale); if (!first) throw Error('No face was found in the recording. Film yourself facing the camera, with your whole face in the picture.');
     shots.forEach((shot, i) => { if (!shot.scale) { const {scale, x, y} = shots[i - 1] ?? first; Object.assign(shot, {scale, x, y}); } });      // nobody in this shot: it stays where the last one was
-    const track = trackOf(seen, shots), lane = spec.captions === false ? null : captionLane(track, speaker.side);
-    if (spec.captions !== false && !lane) throw Error(`The speaker is too large or too near the middle for captions beside the face. Give "speaker" a smaller "size" (now ${speaker.size}) or move it out with "x" (now ${speaker.x}), or leave the captions out with "captions": false.`);
+    const track = trackOf(seen, shots), middle = spec.captionsAt === 'middle', lane = spec.captions === false ? null : middle ? middleLane(track) : captionLane(track, speaker.side);
+    if (spec.captions !== false && !lane) throw Error(`The speaker is too large or too near the middle for captions beside the face. Give "speaker" a smaller "size" (now ${speaker.size}) or move it out with "x" (now ${speaker.x}), put the words above the head with "captionsAt": "middle", or leave the captions out with "captions": false.`);
 
     // 3. The background: upright, at the video's frame rate, without its sound.
     const under = join(work, 'background.mp4'), from = spec.backgroundStart ?? 0;
@@ -194,12 +243,22 @@ export default async function build(ctx) {
     const parts = beatsOf(beats, words, count, length), {frames, ending} = underFrames(count, length, {start: Math.round(from * FPS), beats: parts});
 
     // 4. The speaker over the background, with the take's own sound.
+    //    The cut-out is the slow part and has nothing to do with the background, so it is kept (speaker-cutout.mp4) and used
+    //    again for as long as the take, the speaker's place and the code that cuts are the same.
     const jobs = clamp(Number(process.env.CONTENTSKILLS_COMPOSITORS) || cpus().length - 2, 1, 8), out = join(work, 'footage.mp4'), person = join(work, 'take.mp4');
-    rgbCopy(ctx, take, person, ['null'], null, 'Preparing the recording');
-    writeFileSync(join(work, 'plan.json'), JSON.stringify({take: person, background: under, sound: take, out, fps: FPS, width: W, height: H, frames, shots, feather: FEATHER, jobs, threads: Math.max(1, Math.floor(cpus().length / jobs)),
-      band: lane ? [lane.x, lane.y, lane.width, lane.height] : [100, 1440, 880, 230]}));
-    console.log(`Cutting the speaker out of ${(count / FPS).toFixed(1)}s of video and laying them over the background …`);
-    ctx.run(ctx.python(), [cutout, 'lay', join(work, 'plan.json')], 'Laying the speaker over the background');
+    const lifted = join(dir, 'speaker-cutout.mp4'), label = join(dir, 'speaker-cutout.json'), box = boxOf(shots), code = [cutout, join(ctx.templateDir, '../../library/_shared/lighting.py')].map(stampOf);
+    const key = createHash('sha256').update(JSON.stringify([stampOf(take), count, shots, box, FEATHER, code])).digest('hex').slice(0, 16);
+    const ready = !again && existsSync(lifted) && read(label)?.key === key, plan = join(work, 'plan.json');
+    writeFileSync(plan, JSON.stringify({take: person, background: under, sound: take, cutout: ready ? lifted : join(work, 'cutout.mp4'), out, fps: FPS, width: W, height: H, frames, shots, box, feather: FEATHER, jobs,
+      threads: Math.max(1, Math.floor(cpus().length / jobs)), band: lane ? [lane.x, lane.y, lane.width, lane.height] : [100, 1440, 880, 230]}));
+    if (ready) console.log('The speaker is already cut out: only the background is laid again.');
+    else {
+      rgbCopy(ctx, take, person, ['null'], null, 'Preparing the recording');
+      console.log(`Cutting the speaker out of ${(count / FPS).toFixed(1)}s of video …`);
+      ctx.run(ctx.python(), [cutout, 'cut', plan], 'Cutting the speaker out');
+    }
+    ctx.run(ctx.python(), [cutout, 'lay', plan], 'Laying the speaker over the background');
+    if (!ready) { rmSync(label, {force: true}); renameSync(join(work, 'cutout.mp4'), lifted); writeFileSync(label, JSON.stringify({key})); }
     renameSync(out, join(dir, 'footage.mp4'));
     if (!spec.uncut) copyFileSync(join(dir, 'footage.mp4'), join(dir, 'edit/clean.mp4'));      // a trim in the editor cuts this file, and the footage is made from it again
     const low = n => Math.min(...track.map(t => t[n])), high = (n, size) => Math.max(...track.map(t => t[n] + t[size])), bounds = {x: low(1), y: low(2)};
@@ -211,17 +270,24 @@ export default async function build(ctx) {
     const {captions: _, captionPlacement: __, ...rest} = added;
     // The shots by name, cut where the background changes and where a sentence ends, so every picture on the storyboard page is its own shot's.
     const named = sectionsOf({footage: {duration}, transitions: parts.map(part => ({at: part.at / FPS}))}, {words}).map(({id, title, start, end}) => ({id, title, start, end}));
-    writeFileSync(join(dir, 'storyboard.json'), JSON.stringify({
+    const hook = hookOf(spec.hook, duration);
+    writeFileSync(join(dir, 'storyboard.json'), JSON.stringify(withHook({
       zooms: [], effects: [], transitions: [], overlays: [], sections: named, ...rest, title: spec.title ?? added.title ?? project, theme: spec.theme ?? added.theme ?? 'modern',
-      ...(lane ? {captions: spec.captions ?? added.captions ?? 'outline-word', captionPlacement: lane} : {}),
+      ...(lane ? {captions: spec.captions ?? added.captions ?? (middle ? 'coal-pop' : 'outline-word'), captionPlacement: lane} : {}),
       footage: {...(added.footage ?? {}), file: 'footage.mp4', duration, ...(spec.uncut ? {uncut: true} : {})},
       template: {id: ID, side: speaker.side},
-    }, null, 2) + '\n');
+    }, hook), null, 2) + '\n');
 
     // One picture a section, so the storyboard page shows the finished look in its row of shots at once (a few seconds).
     try { ctx.run('node', ['pipeline/frames.mjs', project, '--scenes'], 'Drawing the scenes'); }
     catch (error) { console.log(`The video is built, but its scene pictures could not be drawn (${error.message}). Draw them with the "frames" job, or: npm run frames ${project} -- --scenes`); }
 
+    if (hook) {
+      const dark = behindTitle(join(dir, 'footage.mp4'), hook).filter(m => m.light < PALE);
+      if (dark.length) console.log(`The title is hard to see: its boxes are black and the picture behind it is dark at ${dark.map(m => `${m.at.toFixed(1)}s`).join(', ')}. Put something pale there (y ${TITLE.middle - 110} to ${TITLE.middle + 110}): move or crop the background so that a wall, a ceiling or the sky is behind it.`);
+      const cut = parts.find(part => part.at > 0 && part.at < Math.round(hook.until * FPS) - 2);
+      if (cut) console.log(`The background changes at ${(cut.at / FPS).toFixed(1)}s, while the title is still up. One picture for the whole title reads better: start the next part at ${hook.until}s, or give "hook" a shorter "until".`);
+    }
     const seconds = n => `${(n / FPS).toFixed(1)}s`, wide = median(shots.map(shot => shot.scale));
     for (const [i, part] of parts.entries()) { const until = parts[i + 1]?.at ?? count, waits = until - part.at - (part.to - part.from); console.log(`${(part.at / FPS).toFixed(2).padStart(6)}s  background ${seconds(part.from)} to ${seconds(Math.min(part.to, part.from + until - part.at))}${waits > 3 ? `, then its last frame for ${seconds(waits)}` : ''}`); }
     console.log(`${seconds(count)} of video. ${{still: 'The background is a still picture.', cut: `The background is long enough: it stops when the speaker does.`, hold: `The background is ${seconds(count - length + Math.round(from * FPS))} shorter than the video: its last frame stays up to the end.`,

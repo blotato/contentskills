@@ -22,6 +22,9 @@ The cut-out is made when the project is built (two to four minutes for each minu
 the storyboard page already plays the finished picture: the speaker over the background, with the captions on top. Nothing
 about the cut-out changes after that.
 
+**Building again with another background is much quicker.** The cut-out is kept with the project (`speaker-cutout.mp4`), so only
+the background is laid again. It is made anew when the take changes, when `"speaker"` moves, or with `"refresh": true`.
+
 ## How to film yourself
 
 - A plain wall behind you, in a different colour from your hair and your clothes. This helps more than anything else: a
@@ -67,14 +70,51 @@ on its last frame, and the build prints where that lasts more than a moment, so 
 **Already cut and timed.** A take that is already edited goes in with `"uncut": true` and its `"words"`, and a background made to
 the same length simply plays from start to end: no `beats` needed.
 
+## The opening
+
+The first four seconds decide whether anyone stays. Give the video a title and one strong picture:
+
+```json
+"hook": {"lines": ["The town that", "moved overnight"], "until": 4},
+"captionsAt": "middle"
+```
+
+The title is white on black boxes, a little above the middle, whole from the first frame and still. No caption shows while it is
+up. What makes the picture behind it work, which only you can do:
+
+- **The title comes true.** The picture shows the promise happening, not the subject in general. It should make sense with the
+  sound off: a lamp passes over a bare wall and an old painting shows where it has been.
+- **A question first, the answer at once.** The first frame is clear and a little strange (blank, broken, silent). By about one
+  second the change has happened. By one and a half, two or three thin boxes mark what appeared. Then hold still.
+- **One picture until the title goes.** The change is inside it. Two clips stacked or cut together read as a split screen.
+- **One place for each thing.** The action in the top 40%, the title under it, the speaker at the bottom.
+- **Something pale behind the title** (y 735 to 955). Black boxes vanish on a dark coat or a night sky. The build says when it is dark.
+  Reframe the picture so that a wall, a ceiling or the sky is there; a grey or brown wash over a photo looks dirty.
+- **Keep one thing back.** Show that something was found; say what it means later.
+- **Then prove it again.** The next shot is a different picture of the same promise, before any explaining.
+
+## The first thirty seconds, and the rest
+
+- About ten changes of picture in thirty seconds, two to four seconds each. Let something move inside a shot before you cut away.
+- Pictures say it, words do not repeat it. Beside the captions, only a key number or a name is written on the picture. Show the
+  number whole, on its word: a figure that counts up shows wrong ones on the way (a clock or a timer may run).
+- No picture twice, unless it shows something new the second time.
+- **Real footage first, then graphics on real footage, drawn scenes last.** Most pictures are real footage of the topic. To explain
+  something, first put the graphic on the real picture: a box, a line, a light that shows what was hidden.
+- **A few drawn scenes, spread out**: two to four in a minute and a half, never two in a row. They are for how something works,
+  when no real picture can show it: rain falls on a roof, the gutter is blocked, the water comes in. Let it grow with the sentence.
+- Every picture is understood in one second on a phone. Dark, blurred and very close shots are not.
+- No sources and no "example" or "illustration" tags on the picture: they go in the post's text. If a picture would then pass as
+  something it is not, change the picture: show the real thing, or something plainly drawn.
+
 ## The speaker
 
 `"speaker": {"side": "right", "size": 0.31, "x": 0.71, "y": 0.79}` is the default. `side` is `"right"` or `"left"`. `size` is
 how wide the face is, and `x` and `y` are where its middle sits, all as parts of the frame. The face is put there in every
 shot: after a jump cut the speaker does not hop about. Within a shot the speaker moves as filmed.
 
-Change a number and build again: the cut take is kept (`speaker.mp4`), so only the picture is laid again. `"refresh": true`
-cuts and prepares the take from the start.
+Change a number and build again: the cut take is kept (`speaker.mp4`), so only the speaker is cut out and laid again.
+`"refresh": true` cuts and prepares the take from the start.
 
 On the left, the app's buttons take up part of the right side, so the captions have less room there and long words are smaller.
 
@@ -83,6 +123,11 @@ On the left, the app's buttons take up part of the right side, so the captions h
 They stay in the free space beside the face and never go onto it (`captionPlacement` in the storyboard, a box). The style is
 `outline-word`: one white word with a dark outline, which reads on light and dark backgrounds. Another style of the theme goes
 in `"captions"`; `false` leaves them out, and then the speaker can stand larger or nearer the middle.
+
+`"captionsAt": "middle"` puts them on one line across the middle instead, just above the speaker's head, two or three words at a
+time in white on charcoal (`coal-pop`). Use it when the video is mostly b-roll: the eye stays near the picture. Then keep y 910
+to 1060 of the background free of its own words and of anything that matters. The face has to stay below that line; the build
+says so when it does not.
 
 ## After it is built
 
