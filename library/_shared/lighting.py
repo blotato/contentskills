@@ -120,7 +120,8 @@ def _full_size(img, m):
     I = cv2.cvtColor(cv2.resize(img, (hw, hh), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
     p = cv2.resize(m, (hw, hh), interpolation=cv2.INTER_LINEAR); box = lambda x: cv2.boxFilter(x, -1, (2 * r + 1, 2 * r + 1))
     mI, mp = box(I), box(p); a = (box(I * p) - mI * mp) / (box(I * I) - mI * mI + 2e-3); p = np.clip(box(a) * I + box(mp - a * mI), 0, 1)
-    return np.clip((cv2.resize(p, (W, H), interpolation=cv2.INTER_LINEAR) - .5) * 1.6 + .5, 0, 1).astype(np.float32)
+    p = cv2.resize(p, (W, H), interpolation=cv2.INTER_LINEAR); p -= .5; p *= 1.6; p += .5; np.clip(p, 0, 1, out=p)
+    return p
 
 
 def person_mask(img, frame=0):

@@ -81,7 +81,7 @@ def rgb(value, fallback):
         return tuple(int(c) for c in value[:3])
     hexa = str(value).lstrip('#')
     return tuple(int(hexa[k:k + 2], 16) for k in range(0, 6, 2))
-def _rgbf(img): return img[..., ::-1].astype(np.float32) / 255           # BGR uint8 -> RGB float, the working space
+def _rgbf(img): f = img[..., ::-1].astype(np.float32); f /= 255; return f   # BGR uint8 -> RGB float, the working space
 def _out(f): return np.clip(np.rint(f[..., ::-1] * 255), 0, 255).astype(np.uint8)
 def _secs(o, default): return max(.05, float(o.get('seconds', default)))
 def _yes(v): return str(v).lower() in ('1', 'true', 'yes')
@@ -129,7 +129,7 @@ def person(img, frame):
     hw, hh = max(2, W // 2), max(2, H // 2)                                  # snap the matte's edges to the picture at half size
     grey = cv2.cvtColor(cv2.resize(img, (hw, hh), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
     m = _guided(grey, cv2.resize(m, (hw, hh), interpolation=cv2.INTER_LINEAR), max(2, hw // 120))
-    m = np.clip((cv2.resize(m, (W, H), interpolation=cv2.INTER_LINEAR) - .5) * 1.6 + .5, 0, 1).astype(np.float32)
+    m = cv2.resize(m, (W, H), interpolation=cv2.INTER_LINEAR); m -= .5; m *= 1.6; m += .5; np.clip(m, 0, 1, out=m)
     cx, cy, fw, _ = face; out = (m, (cx * W, cy * H, max(fw * W, W * .05)))
     _matte_cache.clear(); _matte_cache[key] = out
     return out
@@ -284,16 +284,26 @@ def cop_lights(img, progress, amount, frame, seed, props=None):
     hz = float(o.get('speed', 2.2)); s = math.sin(2 * math.pi * hz * lt)
     flick = .55 + .45 * abs(math.sin(2 * math.pi * hz * 3 * lt))           # the double flash of a light bar
     pr, pb = .18 + .82 * (max(0, s) ** .6) * flick, .18 + .82 * (max(0, -s) ** .6) * flick
-    f = f * (1 - k * (.8 * (1 - m) + .38 * m))[..., None]                   # the room dies, the person stays brighter
+    # A 1080x1920 frame is 25 MB as RGB float and each mask 8 MB; with twelve compositors running at once the time here
+    # goes into moving those bytes, not into the arithmetic. So every map is built in place, in the same order of
+    # operations as before (the output is identical to the bit), and the colour is added one channel at a time.
+    bg = 1 - m; scratch = m * .38
+    dark = bg * .8; dark += scratch; dark *= k; np.subtract(1, dark, out=dark)
+    f *= dark[..., None]                                                    # the room dies, the person stays brighter
     Lb, Rb = _blob(W, H, -W * .1, H * .3, W * .62, H * .4), _blob(W, H, W * 1.1, H * .3, W * .62, H * .4)
-    inner = cv2.GaussianBlur(m, (0, 0), max(2, W * .0175)); rim = np.clip((m - inner) * 3.2, 0, 1) * m
-    xx, _ = _grid(W, H); side = np.clip((xx - fx) / (fw * 1.2), -1, 1)
+    inner = cv2.GaussianBlur(m, (0, 0), max(2, W * .0175)); rim = m - inner; rim *= 3.2; np.clip(rim, 0, 1, out=rim); rim *= m
+    side = np.clip((np.arange(W, dtype=np.float32) - fx) / (fw * 1.2), -1, 1)[None, :]   # the same on every row
     wl, wr = np.clip(-side, 0, 1) * .8 + .2, np.clip(side, 0, 1) * .8 + .2
-    bg = 1 - m
-    f += ((Lb * (bg * .85 + m * .4) + rim * wl * 1.6) * pr * k)[..., None] * red + ((Rb * (bg * .85 + m * .4) + rim * wr * 1.6) * pb * k)[..., None] * blue
+    take = bg; take *= .85; np.multiply(m, .4, out=scratch); take += scratch     # how much of a light the room and the person take
+    left = Lb * take; np.multiply(rim, wl, out=scratch); scratch *= 1.6; left += scratch; left *= pr; left *= k
+    right = Rb * take; np.multiply(rim, wr, out=scratch); scratch *= 1.6; right += scratch; right *= pb; right *= k
     cL, cR = _blob(W, H, -W * .02, H * .2, W * .16, H * .1) * pr, _blob(W, H, W * 1.02, H * .2, W * .16, H * .1) * pb
-    f += (cL * k * .9)[..., None] * (red * .6 + .4) + (cR * k * .9)[..., None] * (blue * .6 + .4)
-    return _out(np.clip(f, 0, 1))
+    cL *= k; cL *= .9; cR *= k; cR *= .9; red2, blue2 = red * .6 + .4, blue * .6 + .4
+    for c in range(3):                                                       # f += left * red + right * blue, then the light bars
+        np.multiply(left, red[c], out=take); np.multiply(right, blue[c], out=scratch); take += scratch; f[..., c] += take
+        np.multiply(cL, red2[c], out=take); np.multiply(cR, blue2[c], out=scratch); take += scratch; f[..., c] += take
+    np.clip(f, 0, 1, out=f); f *= 255; np.rint(f, out=f)
+    return f[..., ::-1].astype(np.uint8)
 
 
 # ---------- gta6 poster ----------
