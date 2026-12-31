@@ -25,10 +25,15 @@ export const TRIAL_SCRIPT = 'trial-script.txt';
  * The jobs that take seconds and little of the machine: pictures of a storyboard, a look at a page, a small change to
  * what is already made. On one computer they have a line of their own, so they never wait behind a video being made.
  */
-const QUICK_KINDS: ReadonlySet<JobKind> = new Set<JobKind>(['stills', 'sketch', 'frames', 'footage', 'pace', 'undo', 'trim', 'clip', 'example', 'template', 'carousel', 'graphics', 'thumbnails']);
+const QUICK_KINDS: ReadonlySet<JobKind> = new Set<JobKind>(['stills', 'sketch', 'frames', 'footage', 'pace', 'undo', 'trim', 'clip', 'example', 'carousel', 'graphics', 'thumbnails']);
 /** The instant first draft touches no run folder at all, so it can run beside anything: it has a line to itself. */
 export const isInstantKind = (kind: JobKind) => kind === 'draft';
 export const isQuickKind = (kind: JobKind) => QUICK_KINDS.has(kind);
+/**
+ * Building a video from a template takes minutes when it cuts a speaker out of their room, frame by frame. On one computer
+ * it has a line of its own, so another project's pictures and checks do not wait behind it.
+ */
+export const isBuildKind = (kind: JobKind) => kind === 'template';
 
 export function commandsFor(kind: JobKind, context: { project: string; input: Record<string, unknown>; theme: string | null; precut?: string }): PipelineCommand[] {
   const { project } = context;

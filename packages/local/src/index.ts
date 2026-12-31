@@ -6,8 +6,9 @@
 // deployment gets from outside swapped for something that lives in the .data/ folder:
 //   the database    Postgres inside this process (PGlite), with the project's own migrations
 //   file storage    a folder, behind signed links served by the API
-//   the queue       in memory, in three lines: long jobs (making a video) one at a time, short ones (the storyboard's
-//                   pictures) one at a time beside them, each in a run folder of its own, and the instant drafts
+//   the queue       in memory, in four lines, each one job at a time: long jobs (making a video), building from a
+//                   template, and short ones (the storyboard's pictures), each in a run folder of its own, and the
+//                   instant drafts
 //   sign-in         none. This computer's one user is whoever opens the web app; their agent connects without a key.
 // Everything listens on this computer only (127.0.0.1).
 import { makeDeps } from '@contentskills/api/deps';
@@ -22,7 +23,7 @@ import { identityProblem, loadIdentity, localVerifier } from './identity';
 import { writePrivateJson } from './private-config';
 import { webEnvironment, webStart } from './web';
 import { createFileStorage } from '@contentskills/storage';
-import { isInstantKind, isQuickKind } from '@contentskills/worker-render/commands';
+import { isBuildKind, isInstantKind, isQuickKind } from '@contentskills/worker-render/commands';
 import { startEgressProxy } from '@contentskills/worker-render/egress-proxy';
 import { runPipelineCommand } from '@contentskills/worker-render/run-command';
 import { runJob } from '@contentskills/worker-render/run-job';
@@ -57,25 +58,27 @@ if (!existsSync(join(pipelineDir, '.tools'))) {
 }
 // The pipeline runs from a copy of this repository's library/, pipeline/ and templates/: bring it up to date, so a
 // theme or a piece changed here is what the next video is made with. Only changed files are copied.
-// Short jobs run beside the long ones, and two jobs cannot share a run folder (each writes its user's theme, music and
-// style into it, and sweeps it first): the short line has a second copy, with the installed tools linked, not copied.
-// With a run folder of your own (PIPELINE_DIR) there is the one folder, and so one line.
-let quickDir: string | null = null;
+// Short jobs and template builds run beside the long ones, and two jobs cannot share a run folder (each writes its user's
+// theme, music and style into it, and sweeps it first): those two lines have a copy each, with the installed tools linked,
+// not copied. With a run folder of your own (PIPELINE_DIR) there is the one folder, and so one line.
+let extraDirs: { quick: string; build: string } | null = null;
 if (process.env.PIPELINE_DIR === undefined) {
   const { syncPipeline } = (await import(pathToFileURL(join(root, 'scripts/pipeline-sync.mjs')).href)) as { syncPipeline: (options?: { target?: string }) => { copied: number; removed: number } };
   const synced = syncPipeline();
-  quickDir = `${pipelineDir}-quick`;
-  const quick = syncPipeline({ target: quickDir });
-  let linked = false;
-  try {
-    linked = lstatSync(join(quickDir, '.tools')).isSymbolicLink();
-  } catch {
-    // Not there yet.
+  extraDirs = { quick: `${pipelineDir}-quick`, build: `${pipelineDir}-build` };
+  let removed = synced.removed;
+  for (const dir of Object.values(extraDirs)) {
+    removed += syncPipeline({ target: dir }).removed;
+    let linked = false;
+    try {
+      linked = lstatSync(join(dir, '.tools')).isSymbolicLink();
+    } catch {
+      // Not there yet.
+    }
+    // A junction on Windows needs no special rights; elsewhere this is an ordinary link.
+    if (!linked) symlinkSync(join(pipelineDir, '.tools'), join(dir, '.tools'), 'junction');
   }
-  // A junction on Windows needs no special rights; elsewhere this is an ordinary link.
-  if (!linked) symlinkSync(join(pipelineDir, '.tools'), join(quickDir, '.tools'), 'junction');
-  const changed = synced.copied + synced.removed + quick.removed;
-  if (changed > 0) say(`Updated the pipeline from this folder (${synced.copied} files copied, ${synced.removed + quick.removed} removed).`);
+  if (synced.copied + removed > 0) say(`Updated the pipeline from this folder (${synced.copied} files copied, ${removed} removed).`);
 }
 
 // --- What makes this install this install: made once, kept in .data/local.json
@@ -99,7 +102,7 @@ const { db } = database;
 if (database.applied.length > 0) say(`  database brought up to date (${database.applied.length} change${database.applied.length === 1 ? '' : 's'})`);
 const storage = createFileStorage({ dir: join(dataDir, 'storage'), baseUrl: `${url('api')}/local-storage`, secret: identity.storageSecret });
 
-// --- The render worker: jobs run here as the queue hands them over, long ones in one line and short ones in another
+// --- The render worker: jobs run here as the queue hands them over, long ones, template builds and short ones each in a line of their own
 const egress = await startEgressProxy();
 process.env.CONTENTSKILLS_EGRESS_PROXY = egress.url;
 const musicCatalog = join(pipelineDir, 'library/_shared/music/catalog.json');
@@ -122,15 +125,23 @@ const jobDeps = {
   handOff: (jobId: string) => queue.enqueue(RENDER_QUEUE, { jobId }),
   log,
 };
-// The short line: its own run folder, the same frame cache (a project has one job at a time, whichever line it is in).
-const quickDeps = quickDir ? { ...jobDeps, pipelineDir: quickDir, builtinThemes: await builtinThemesOf(quickDir) } : jobDeps;
+// The short line and the build line: a run folder each, the same frame cache (a project has one job at a time, whichever line it is in).
+const depsIn = async (dir: string | undefined) => (dir ? { ...jobDeps, pipelineDir: dir, builtinThemes: await builtinThemesOf(dir) } : jobDeps);
+const quickDeps = await depsIn(extraDirs?.quick);
+const buildDeps = await depsIn(extraDirs?.build);
 const queue = createLocalLanes(
   // The instant draft works outside the run folders, so it never waits for a video being made.
-  { instant: (message) => runJob(jobDeps, message.jobId), long: (message) => runJob(jobDeps, message.jobId), quick: (message) => runJob(quickDeps, message.jobId) },
+  {
+    instant: (message) => runJob(jobDeps, message.jobId),
+    long: (message) => runJob(jobDeps, message.jobId),
+    build: (message) => runJob(buildDeps, message.jobId),
+    quick: (message) => runJob(quickDeps, message.jobId),
+  },
   async (message) => {
     const job = await db.selectFrom('jobs').select('kind').where('id', '=', message.jobId).executeTakeFirst();
     if (job && isInstantKind(job.kind)) return 'instant';
-    return quickDir && job && isQuickKind(job.kind) ? 'quick' : 'long';
+    if (!extraDirs || !job) return 'long';
+    return isBuildKind(job.kind) ? 'build' : isQuickKind(job.kind) ? 'quick' : 'long';
   },
   (error) => log.error({ err: error }, 'a job could not be run'),
 );
