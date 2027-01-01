@@ -204,6 +204,10 @@ before choosing a theme or writing a storyboard. Reading its script or notes is 
    with their `status`, and say what was tried and why the winner won in the summary you send the user.
 4. **Every beat has a job** — hook, proof, demo, contrast, turn, payoff, ask. If a visual does not make the spoken
    point land faster than the words alone, cut it.
+   **The opening** is one picture that shows the title come true within about a second, the title readable on it from frame 0
+   and no other words beside it; the next shot is a second proof (`find-broll`, "The first shot"). Over a real
+   story, most shots are real footage, then graphics on real footage; a few drawn scenes, spread out, act out how something
+   works when no real picture can.
 5. **Contrast between neighbours**: consecutive beats differ in layout, scale, colour or direction of motion.
    Strongest visual on the strongest line.
 6. **Pace**: something changes every half second to a second, on stressed words; nothing sits still for more than

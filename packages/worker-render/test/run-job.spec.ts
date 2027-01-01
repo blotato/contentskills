@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PipelineCommand } from '../src/commands';
 import { pipelineEnv, type RunCommand } from '../src/run-command';
-import { commandsFor, isQuickKind } from '../src/commands';
+import { commandsFor, isBuildKind, isQuickKind } from '../src/commands';
 import { runJob, timingsReport, type FirstVideoReport, type JobDeps } from '../src/run-job';
 
 const USER = '7b0b6a7e-5d1c-4a0e-9a53-0d6c3a1f2b10';
@@ -691,6 +691,13 @@ describe('what each job runs', () => {
     // Seconds of work on a video that is already made: it does not wait behind another project's long job.
     expect(isQuickKind('thumbnails')).toBe(true);
     expect(isQuickKind('make')).toBe(false);
+  });
+
+  it('keeps a template build, which can take minutes, out of the line for short jobs', () => {
+    expect(isBuildKind('template')).toBe(true);
+    expect(isQuickKind('template')).toBe(false);
+    // The pictures and checks that wait on nothing but a turn stay in the short line.
+    for (const kind of ['frames', 'stills', 'trim'] as const) expect([isQuickKind(kind), isBuildKind(kind)], kind).toEqual([true, false]);
   });
 });
 

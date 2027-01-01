@@ -69,6 +69,16 @@ Cut filler from the front. The strongest word goes first.
 
 Return the strongest variation in the conversation, name the category, and offer the other 2 as alternates. If you were called by another skill, hand back all 3 so it can choose.
 
+### For a video: what the first four seconds show
+
+A spoken hook needs a picture that does the same job. Hand this back with the hook when it is for a video:
+
+- **Title**: the promise in five words or fewer, on screen from the first frame. It names the mystery, not the tool.
+- **Picture**: one, with no cut, showing the title come true. It starts as a small question (blank, broken, silent) and changes
+  within about a second. It must make sense with the sound off.
+- **Hold back**: show that something happened, not yet what it means.
+- **Next shot**: a second, different proof, before any explaining.
+
 ## The 100 Hook Library
 
 Templates use `[brackets]` for the parts you fill in. The categories are ordered by virality ceiling, highest first.

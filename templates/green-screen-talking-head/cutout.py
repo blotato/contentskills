@@ -2,11 +2,14 @@
   python cutout.py look <take.mp4> <out.json>     what build.mjs needs to place the speaker, for every frame of the take:
                                                   {"frames": [[change, cx, cy, w, h] or [change, null], ...]}: how much the picture
                                                   changed since the frame before (0..255), and the face found in it (0..1 of the frame)
-  python cutout.py lay <plan.json>                makes plan["out"]: the background's frames with the speaker over them, and the take's sound
-The plan is build.mjs's: {take, background, sound, out, fps, width, height, frames: [background frame under each frame of the take],
-shots: [{from, to, scale, x, y}] (the take's corner and size in the finished frame), feather, jobs, threads, band: [x, y, w, h]}.
+  python cutout.py cut <plan.json>                makes plan["cutout"], the speaker alone: the slow part, which does not know the background
+  python cutout.py lay <plan.json>                makes plan["out"]: the background's frames with that speaker over them, and the take's sound
+The plan is build.mjs's: {take, background, sound, cutout, out, fps, width, height, frames: [background frame under each frame of the take],
+shots: [{from, to, scale, x, y}] (the take's corner and size in the finished frame), box: [x, y, w, h] (the part of the frame the
+speaker can be in), feather, jobs, threads, band: [x, y, w, h]}.
 `take` and `background` are RGB copies build.mjs made, because OpenCV reads an ordinary HD video with the colours of old TV;
-`sound` is the take they came from. The result is written as HD.
+`sound` is the take they came from. `cutout` is RGB too: `box` twice, one above the other, the speaker's colours and below them how
+solid each pixel is (black: not the speaker). The result is written as HD.
 The cut-out itself is the library's (library/_shared/lighting.py, SteadyPerson and lift_person). The work is shared between
 several processes, a stretch of the video each; a frame comes out the same whichever process makes it.
 """
@@ -60,20 +63,22 @@ def soft_sides(width, height, spot, plan):
     return ramp
 
 
-def stretch(job):
-    """One process's share: frames first..end-1, written to a video file of their own without sound."""
+def writer(plan, width, height, file, *how):
+    return subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{width}x{height}', '-r', str(plan['fps']), '-i', 'pipe:0', *how, file], stdin=subprocess.PIPE)
+
+
+def finish(out):
+    out.stdin.close()
+    if out.wait() != 0: sys.exit('FFmpeg failed while writing the video')
+
+
+def cut_stretch(job):
+    """One process's share of the cut-out: frames first..end-1, written to a video file of their own."""
     plan, first, end, file = job
     cv2.setNumThreads(plan['threads'])
-    W, H, take, under = plan['width'], plan['height'], Frames(plan['take']), Frames(plan['background'])
-    cutter = SteadyPerson(take, [s['from'] for s in plan['shots']]); last = None; bright = []
-    out = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(plan['fps']), '-i', 'pipe:0',
-                            '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709',
-                            '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '30', file], stdin=subprocess.PIPE)
-    spots = {}
+    bx, by, bw, bh = plan['box']; cutter = SteadyPerson(Frames(plan['take']), [s['from'] for s in plan['shots']]); last = None; spots = {}
+    out = writer(plan, bw, bh * 2, file, '-c:v', 'libx264rgb', '-preset', 'veryfast', '-crf', '12', '-g', '15')
     for index in range(first, end):
-        picture = under(plan['frames'][index])
-        if picture is None: sys.exit(f'Frame {plan["frames"][index]} of the background could not be read.')
-        if picture.shape[:2] != (H, W): picture = cv2.resize(picture, (W, H), interpolation=cv2.INTER_AREA)
         n, spot = next((n, s) for n, s in enumerate(plan['shots']) if s['from'] <= index < s['to'])
         mask, person = cutter.mask(index)
         if mask is None: mask, person = last
@@ -83,31 +88,61 @@ def stretch(job):
         colours, alpha = lift_person(cv2.resize(person, (pw, ph), interpolation=way), np.clip(cv2.resize(mask, (pw, ph), interpolation=way), 0, 1))
         if n not in spots: spots[n] = soft_sides(pw, ph, spot, plan)
         alpha = alpha * spots[n]
-        x0, y0, x1, y1 = max(0, spot['x']), max(0, spot['y']), min(W, spot['x'] + pw), min(H, spot['y'] + ph)
-        part = np.s_[y0 - spot['y']:y1 - spot['y'], x0 - spot['x']:x1 - spot['x']]; a = alpha[part][..., None]
-        picture = picture.copy(); picture[y0:y1, x0:x1] = np.clip(np.rint(picture[y0:y1, x0:x1] * (1 - a) + colours[part] * a), 0, 255).astype(np.uint8)
+        x0, y0, x1, y1 = max(bx, spot['x']), max(by, spot['y']), min(bx + bw, spot['x'] + pw), min(by + bh, spot['y'] + ph)
+        part = np.s_[y0 - spot['y']:y1 - spot['y'], x0 - spot['x']:x1 - spot['x']]; both = np.zeros((bh * 2, bw, 3), np.uint8)
+        solid = np.rint(alpha[part] * 255).astype(np.uint8)[..., None]
+        both[y0 - by:y1 - by, x0 - bx:x1 - bx] = np.clip(np.rint(colours[part]), 0, 255).astype(np.uint8) * (solid > 0)
+        both[bh + y0 - by:bh + y1 - by, x0 - bx:x1 - bx] = solid
+        out.stdin.write(both.tobytes())
+    finish(out)
+    return []
+
+
+def lay_stretch(job):
+    """One process's share of the finished picture: frames first..end-1, written to a video file of their own without sound."""
+    plan, first, end, file = job
+    cv2.setNumThreads(plan['threads'])
+    W, H, under, speaker, bright = plan['width'], plan['height'], Frames(plan['background']), Frames(plan['cutout']), []
+    bx, by, bw, bh = plan['box']; here = np.s_[by:by + bh, bx:bx + bw]
+    out = writer(plan, W, H, file, '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709',
+                 '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-g', '30')
+    for index in range(first, end):
+        picture, both = under(plan['frames'][index]), speaker(index)
+        if picture is None: sys.exit(f'Frame {plan["frames"][index]} of the background could not be read.')
+        if both is None: sys.exit(f'Frame {index} of the cut-out could not be read.')
+        picture = cv2.resize(picture, (W, H), interpolation=cv2.INTER_AREA) if picture.shape[:2] != (H, W) else picture.copy()
+        a = np.clip((both[bh:].mean(axis=2, dtype=np.float32) - 2) / 251, 0, 1)[..., None]       # the file's own noise in what is empty or solid does not show
+        picture[here] = np.clip(np.rint(picture[here] * (1 - a) + both[:bh] * a), 0, 255).astype(np.uint8)
         if index % 15 == 0:
             x, y, w, h = plan['band']; v = cv2.cvtColor(picture[y:y + h, x:x + w], cv2.COLOR_BGR2GRAY).mean() / 255
             bright.append(v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)
         out.stdin.write(picture.tobytes())
-    out.stdin.close()
-    if out.wait() != 0: sys.exit('FFmpeg failed while writing the video')
+    finish(out)
     return bright
 
 
-def lay(plan):
+def share(plan, work, result, *sound):
+    """Does `work` in stretches, a process each, and joins them into `result`. What the stretches returned, in one list."""
     count, folder = len(plan['frames']), Path(plan['out']).parent
     each = max(30, -(-count // plan['jobs'])); parts = [(plan, at, min(count, at + each), str(folder / f'part-{n:03d}.mp4')) for n, at in enumerate(range(0, count, each))]
-    with ProcessPoolExecutor(len(parts)) as pool: bright = sum(pool.map(stretch, parts), [])
+    with ProcessPoolExecutor(len(parts)) as pool: said = sum(pool.map(work, parts), [])
     names = folder / 'parts.txt'; names.write_text(''.join(f"file '{Path(p[3]).name}'\n" for p in parts))
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(names), '-i', plan['sound'], '-map', '0:v', '-map', '1:a?', '-c', 'copy',
-                    '-t', f"{count / plan['fps']:.6f}", '-movflags', '+faststart', plan['out']], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(names), *sound, '-c', 'copy',
+                    '-t', f"{count / plan['fps']:.6f}", '-movflags', '+faststart', result], check=True)
     for p in parts: os.remove(p[3])
     names.unlink()
+    return said
+
+
+def lay(plan):
+    bright = share(plan, lay_stretch, plan['out'], '-i', plan['sound'], '-map', '0:v', '-map', '1:a?')
     # how often the picture behind the captions is too bright for plain white letters (pipeline/footage.mjs measures the same)
     Path(plan['out'] + '.json').write_text(json.dumps({'light': round(sum(l > .3 for l in bright) / max(1, len(bright)), 2), 'samples': len(bright)}))
 
 
 if __name__ == '__main__':
     if sys.argv[1] == 'look': look(*sys.argv[2:4])
-    else: lay(json.loads(Path(sys.argv[2]).read_text()))
+    else:
+        plan = json.loads(Path(sys.argv[2]).read_text())
+        if sys.argv[1] == 'cut': share(plan, cut_stretch, plan['cutout'])
+        else: lay(plan)

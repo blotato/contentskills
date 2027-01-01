@@ -2,19 +2,27 @@
   "id": "green-screen-talking-head",
   "title": "Green screen talking head",
   "kind": "storyboard",
-  "summary": "Two upright videos in: someone talking, and a background (b-roll, a screen recording, a montage). The background fills the frame and the speaker stands in the bottom right corner, cut out of their room with no box and no border, as if filmed on a green screen; their words come up one at a time beside the face. No green screen needed. The background can follow the words, part by part. The finished picture plays on the storyboard page.",
+  "summary": "Two upright videos in: someone talking, and a background (b-roll, a screen recording, a montage). The background fills the frame and the speaker stands in the bottom right corner, cut out of their room with no box and no border, as if filmed on a green screen; their words come up one at a time beside the face. No green screen needed. The background can follow the words, part by part, and an opening title can stand over the first shot. The finished picture plays on the storyboard page.",
   "inputs": {
     "video": "the recording of someone talking, upright, filmed in any room: the raw take (it is cut here), or an already edited clip with \"uncut\": true",
     "background": "the video that fills the frame behind them. It is cropped to 9:16 and its sound is left out. Longer than the talking: it stops when the speaker does. Shorter: it plays again from its start (up to 1.5 s short, its last frame waits instead)",
     "backgroundStart": "seconds into the background to start from (default 0)",
     "beats": "optional, to keep the background in step with the words: [{\"says\" | \"at\", \"from\", \"to\"}] in order. `says` is the first words said when this part comes up, matched by sound after the beat before it (`at` is seconds into the video instead); `from` and `to` are where the part starts and ends in the background, in seconds. It plays at its own speed, then waits on its last frame until the next beat. Without `to` it runs up to the next beat's `from`",
     "speaker": "optional {side, size, x, y}: side \"right\" (default) or \"left\"; size, how wide the face is as a part of the frame's width (default 0.31); x and y, where the middle of the face is (default 0.71 and 0.79; mirrored on the left)",
-    "captions": "a caption style of the theme (default outline-word, one word at a time), or false for none. They stay in the free space beside the face",
+    "hook": "optional {lines, until}: the opening title, one or two short lines in white on black boxes, above the middle of the frame. It is whole and still from the first frame, and the captions wait until it goes at `until` seconds (default 4). The build says when the picture behind it is too dark, or changes while it is up",
+    "captionsAt": "\"beside\" (default): one word at a time in the free space beside the face; \"middle\": two or three words on one line across the middle, just above the speaker's head, for a video that is mostly b-roll",
+    "captions": "a caption style of the theme (default outline-word; coal-pop with \"captionsAt\": \"middle\"), or false for none",
     "words": "optional words.json for the recording ({words: [{text, start, end}]}); transcribed locally without one",
     "cut": "optional {drop, keep}: word numbers for the cut of a raw take, as in `npm run cut`",
     "theme": "the theme of the captions and of any graphics added later (default modern)",
     "title": "the video's title (default the project's name)",
     "refresh": "true cuts and prepares the recording again"
   },
-  "uses": ["modern: captions outline-word", "pipeline/cut.mjs", "pipeline/footage.mjs", "cutout.py (the cut-out, with library/_shared/lighting.py)"]
+  "uses": [
+    "modern: captions outline-word, coal-pop",
+    "shared: overlays/label-tabs (the opening title)",
+    "pipeline/cut.mjs",
+    "pipeline/footage.mjs",
+    "cutout.py (the cut-out, with library/_shared/lighting.py)"
+  ]
 }

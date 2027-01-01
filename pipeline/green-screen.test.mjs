@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {test} from 'node:test';
-import {beatsOf, captionLane, placeSpeaker, shotsOf, speakerOf, trackOf, underFrames} from '../templates/green-screen-talking-head/build.mjs';
+import {beatsOf, boxOf, captionLane, hookOf, middleLane, placeSpeaker, shotsOf, speakerOf, trackOf, underFrames, withHook} from '../templates/green-screen-talking-head/build.mjs';
 import {boxCaption, captionBox} from '../library/_shared/placement.js';
 import {effectsPython, root} from './tools.mjs';
 
@@ -35,6 +35,40 @@ test('the face lands where it was asked for, and the take reaches the edge it st
   assert.equal(placeSpeaker([[1, null]], 0, 1, right), null);
 });
 
+test('the kept cut-out covers the speaker in every shot, and never more than the frame', () => {
+  assert.deepEqual(boxOf([{scale: .8, x: 217, y: 385}]), [216, 384, 864, 1536]);
+  assert.deepEqual(boxOf([{scale: .5, x: 540, y: 960}, {scale: 1.2, x: -90, y: 301}]), [0, 300, 1080, 1620]);
+});
+
+// The speaker is cut out once and laid over whatever comes behind: what is solid hides the background, what is empty shows it untouched.
+test('a kept cut-out laid over a background: solid where the speaker is, the background untouched elsewhere', {skip}, () => {
+  const program = `
+import json, subprocess, sys, tempfile
+from pathlib import Path
+import numpy as np
+sys.path.insert(0, 'templates/green-screen-talking-head')
+from cutout import lay_stretch, writer, finish
+folder = Path(tempfile.mkdtemp()); W, H, N = 320, 640, 40; box = [100, 200, 220, 440]
+plan = dict(width=W, height=H, fps=30, threads=1, box=box, band=[0, 0, 50, 50], frames=[n // 2 for n in range(N)], background=str(folder / 'b.mp4'), cutout=str(folder / 'c.mp4'))
+rgb = ['-c:v', 'libx264rgb', '-crf', '12', '-g', '15']
+b = writer(plan, W, H, plan['background'], *rgb); c = writer(plan, box[2], box[3] * 2, plan['cutout'], *rgb)
+for n in range(N):
+    b.stdin.write(np.full((H, W, 3), (40 + n * 4, 90, 60), np.uint8).tobytes())
+    both = np.zeros((box[3] * 2, box[2], 3), np.uint8); both[100:, 50:200][:340] = (30, 40, 200); both[box[3] + 100:, 50:200] = 255; c.stdin.write(both.tobytes())
+finish(b); finish(c)
+lay_stretch((plan, 21, 40, str(folder / 'o.mp4')))
+raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(folder / 'o.mp4'), '-vf', 'scale=in_color_matrix=bt709,format=bgr24', '-f', 'rawvideo', '-'], capture_output=True, check=True).stdout
+one = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)[9]; blue = lambda p: float(p[..., 0].mean())
+print(json.dumps({'speaker': one[400:600, 180:280].mean((0, 1)).tolist(), 'inside the box': blue(one[210:290, 110:300]), 'outside': blue(one[10:190, 10:90])}))
+import shutil; shutil.rmtree(folder)`;
+  const run = spawnSync(effectsPython(), ['-c', program], {encoding: 'utf8', cwd: root, env: {...process.env, PYTHONDONTWRITEBYTECODE: '1'}});
+  assert.equal(run.status, 0, run.stderr);
+  const seen = JSON.parse(run.stdout);
+  assert.ok(seen.speaker[2] > 185 && seen.speaker[0] < 45, `the speaker's own colour: ${seen.speaker}`);
+  // Frame 9 of a stretch that starts at 21 is frame 30, with background frame 15 under it: 40 + 15 * 4.
+  for (const place of ['inside the box', 'outside']) assert.ok(Math.abs(seen[place] - 100) < 6, `${place}: ${seen[place]}`);
+});
+
 test('the captions stay beside the face, clear of the edge a phone trims and of the app’s buttons', () => {
   for (const side of ['right', 'left']) {
     const seen = still(60), spot = placeSpeaker(seen, 0, 60, speakerOf({side})), track = trackOf(seen, [{from: 0, to: 60, ...spot}]), lane = captionLane(track, side);
@@ -43,6 +77,20 @@ test('the captions stay beside the face, clear of the edge a phone trims and of 
     else assert.ok(lane.x > (x + w) * 1080 && lane.x + lane.width <= 945, 'right of the face, left of the buttons');
   }
   assert.equal(captionLane([[0, .2, .5, .6, .4, 0]], 'right'), null, 'no room beside a face in the middle');
+});
+
+test('captions across the middle need the face below them', () => {
+  const lane = middleLane([[0, .5, .6, .3, .2, 0]]); assert.ok(lane.y + lane.height <= .6 * 1920 && lane.x * 2 + lane.width === 1080, 'above the face, centred');
+  assert.throws(() => middleLane([[0, .5, .6, .3, .2, 0], [1, .5, .5, .3, .2, 0]]), /reaches up to 960/);
+});
+
+test('the opening title hides the captions, and a new build replaces it and keeps what was added', () => {
+  const mine = {piece: 'overlays/picture', start: 5, end: 7, props: {src: 'a.png'}}, wait = {start: 9, end: 10, hide: true};
+  const once = withHook({overlays: [mine], captionTrack: [wait]}, hookOf({lines: ['One', 'two']}, 60)), twice = withHook(once, hookOf({lines: ['Three'], until: 3}, 60));
+  assert.equal(once.overlays[0].end, 4); assert.deepEqual([twice.overlays.length, twice.overlays[0].props.lines, twice.overlays[1]], [2, ['Three'], mine]);
+  assert.deepEqual(twice.captionTrack.map(c => [c.start, c.end, c.hide]), [[0, 3, true], [9, 10, true]]);
+  assert.deepEqual([withHook(twice, null).overlays, withHook(twice, null).captionTrack], [[mine], [wait]]);
+  assert.throws(() => hookOf({lines: ['a', 'b', 'c']}, 60), /one or two lines/); assert.throws(() => hookOf({lines: ['a'], until: 20}, 60), /from 1 to 8/);
 });
 
 test('a word too wide for the lane gets smaller, and every word sits in its middle', () => {

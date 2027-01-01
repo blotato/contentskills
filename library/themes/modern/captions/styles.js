@@ -93,4 +93,12 @@ export const styles = [
           .cap-coal-tab span{display:inline-block;padding:.04em .22em;margin:0 .05em;background:${COAL};box-shadow:0 .06em .3em rgba(0,0,0,.35)}`,
     render: (p, t) => eachWord(p, t, (w, i, on, said) => { const q = said ? clamp((t - w.start) / .12) : 0; return `<span style="opacity:${said ? 1 : 0};clip-path:inset(0 ${((1 - q) * 100).toFixed(1)}% 0 0)">${esc(bare(w.text))}</span>`; }),
   },
+  {
+    id: 'coal-pop', name: 'White on charcoal, no slide', font: 'Montserrat',
+    description: 'Coal-tab without the wipe: the phrase in heavy white capitals on charcoal tabs, one tab per word, each appearing whole the moment its word is spoken. No half words on a paused frame.',
+    group: {maxWords: 3, maxChars: 13},
+    css: `.cap-coal-pop{bottom:16.3%;left:12.5%;right:12.5%;font:800 6.2cqw/1.5 Montserrat;color:${WHITE};text-transform:uppercase;letter-spacing:.02em}
+          .cap-coal-pop span{display:inline-block;padding:.04em .22em;margin:0 .05em;background:${COAL};box-shadow:0 .06em .3em rgba(0,0,0,.35)}`,
+    render: (p, t) => eachWord(p, t, (w, i, on, said) => `<span style="opacity:${said ? 1 : 0}">${esc(bare(w.text))}</span>`),
+  },
 ];
