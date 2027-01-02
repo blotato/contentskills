@@ -14,13 +14,16 @@ const FRAME = {x: 40, width: 1000, centre: 860};      // where a picture that is
 const BACKDROP = '#0E0E10';
 const r3 = x => Math.round(x * 1000) / 1000, even = x => Math.round(x / 2) * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
+/** A phone clip stored on its side. The rotation is not always the first entry: an iPhone HDR clip lists its Dolby Vision record before it. */
+export const onItsSide = v => Math.abs(Number(v.side_data_list?.find(d => d.rotation != null)?.rotation ?? v.tags?.rotate ?? 0)) % 180 === 90;
+
 function probe(file) {
   if (!existsSync(file)) throw Error(`No such file: ${file}`);
   const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height:stream_side_data=rotation:stream_tags=rotate', '-of', 'json', file], {encoding: 'utf8'});
   if (r.status !== 0) throw Error(`Cannot read ${file}`);
   const j = JSON.parse(r.stdout), v = j.streams.find(s => s.codec_type === 'video');
   if (!v) throw Error(`${file} has no picture.`);
-  const turned = Math.abs(Number(v.side_data_list?.[0]?.rotation ?? v.tags?.rotate ?? 0)) % 180 === 90;      // a phone clip stored on its side
+  const turned = onItsSide(v);
   return {duration: Number(j.format.duration), width: turned ? v.height : v.width, height: turned ? v.width : v.height, audio: j.streams.some(s => s.codec_type === 'audio')};
 }
 
