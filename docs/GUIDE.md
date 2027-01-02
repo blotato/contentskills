@@ -378,18 +378,33 @@ script, say *"set me up, the lite way"*: it is about 1 GB instead of 2.5 GB and 
 - The smooth shader transitions need OpenGL, which every desktop has. On a server without a screen, ask your agent to
   use other transitions.
 
-**Faster local renders (opt-in)**
+**Drawing and encoding settings**
 
-By default, headless Chrome renders with SwiftShader (software rendering, 4 worker browsers) and FFmpeg uses x264's default
-`medium` preset so output stays consistent across machines. You can opt in to faster local renders with environment variables:
+By default, headless Chrome draws on the computer's own GPU on macOS and Windows (8 worker browsers) and with SwiftShader
+(software rendering, 4 worker browsers) on Linux, and FFmpeg uses x264's default `medium` preset so output stays consistent
+across machines. You can change the drawing and encoding with environment variables:
 
-- `CONTENTSKILLS_BROWSER_GPU`: defaults to `swiftshader`. On Linux desktops with a GPU, set `vulkan`, `gl-egl`, or `auto`
-  (uses Vulkan on Linux when `/dev/dri/renderD128` is present, else SwiftShader). `vulkan` and `gl-egl` are Linux-only:
-  on macOS and Windows (or for any unknown value), ContentSkills prints a warning and falls back to SwiftShader. Chromium's
-  built-in GPU blocklist stays enabled so incompatible drivers still fall back safely, and the frame cache key includes the
-  GPU mode so GPU and SwiftShader frames never mix. When hardware GPU is active, default browser concurrency scales from 4
-  to 8 (override anytime with `CONTENTSKILLS_JOBS`).
+- `CONTENTSKILLS_BROWSER_GPU`: on macOS and Windows the default is `native`: Chrome picks the graphics API itself (Metal on
+  a Mac, Direct3D 11 on Windows), draws a frame of graphics 4-6 times as fast as SwiftShader, and falls back to SwiftShader
+  by itself when no GPU can be used. On Linux (a server, a container) the default is `swiftshader`; on a Linux desktop with
+  a GPU set `vulkan`, `gl-egl`, or `auto` (Vulkan when `/dev/dri/renderD128` is present, else SwiftShader). `vulkan` and
+  `gl-egl` are Linux-only: on macOS and Windows (or for any unknown value) ContentSkills prints a warning and uses the
+  platform's default. Set `swiftshader` to force software drawing anywhere, for example to reproduce a Linux render
+  pixel for pixel. Chromium's built-in GPU blocklist stays enabled so incompatible drivers still fall back safely, and the
+  frame cache key includes the GPU mode so GPU and SwiftShader frames never mix. With a GPU mode active, default browser
+  concurrency is 8 instead of 4 (override anytime with `CONTENTSKILLS_JOBS`).
 - `CONTENTSKILLS_X264_PRESET`: unset by default (FFmpeg's default `medium`). Set any valid `libx264` preset (`ultrafast`,
   `superfast`, `veryfast`, `faster`, `fast`, `medium`, `slow`, `slower`, `veryslow`, `placebo`) — validated before encoding
   or drawing frames — to trade slightly larger file sizes for faster encoding across the combine, composite, effects
   and transitions passes.
+- `CONTENTSKILLS_VIDEO_ENCODER`: unset by default (`libx264` at crf 18, with the preset above). Set `h264_videotoolbox`
+  (macOS), `h264_qsv` (Intel Quick Sync), `h264_nvenc` (NVIDIA) or `h264_mf` (Windows Media Foundation) to encode the
+  half-second chunks of a footage video on the hardware encoder instead. That gives the CPU back to the compositors and
+  the browsers (x264 is about a quarter of the compositing stage's CPU) for a small, measurable loss of picture quality
+  (SSIM 0.996 → 0.993 against the source on the test machine), so it is a choice, never the default. An encoder that is
+  not built into ffmpeg or does not run on the machine falls back to libx264 with a warning. The encoder is part of the
+  chunk cache key, so chunks made with different encoders never mix.
+- `CONTENTSKILLS_TRANSCRIBE_BEAM`: unset by default (faster-whisper's beam width 5). Set `1` to `10`. The recogniser hears the
+  take for the captions (edit_clip) and listens to the finished video in the quality check; at `1` (greedy decoding) each
+  listen takes about a third less time for a small loss of accuracy on hard words, so it is a choice, never the default.
+  The width is written into the transcript (`words.json`, `out/heard.json`), and a check made with another width listens again.

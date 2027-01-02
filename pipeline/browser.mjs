@@ -8,40 +8,46 @@ import {start} from '../dashboard/serve.mjs';
 import {guardBrowser, guardPage} from './net-guard.mjs';
 import {browserBinary} from './tools.mjs';
 
-const VALID_GPU_MODES = ['swiftshader', 'auto', 'vulkan', 'gl-egl'];
+const VALID_GPU_MODES = ['native', 'swiftshader', 'auto', 'vulkan', 'gl-egl'];
 let warnedGpu = null;
 
 /**
  * Selects the ANGLE backend for headless Chrome.
- * Defaults to 'swiftshader' (matching existing software rendering).
- * Opt in to Linux hardware acceleration with CONTENTSKILLS_BROWSER_GPU=vulkan, gl-egl,
- * or auto (uses Vulkan on Linux when /dev/dri/renderD128 is available, else SwiftShader).
- * On non-Linux platforms, vulkan and gl-egl warn once and fall back to SwiftShader.
+ * On macOS and Windows the default is 'native': Chrome's own choice of graphics API (Metal on a Mac, Direct3D 11 on
+ * Windows), which draws a frame of graphics 4-6 times as fast as SwiftShader and falls back to SwiftShader by itself
+ * where there is no usable GPU. On Linux (a container, a server) the default stays 'swiftshader'; opt in to hardware
+ * acceleration there with CONTENTSKILLS_BROWSER_GPU=vulkan, gl-egl, or auto (Vulkan when /dev/dri/renderD128 is
+ * available, else SwiftShader). CONTENTSKILLS_BROWSER_GPU=swiftshader (or cpu, off) forces software drawing anywhere.
+ * vulkan and gl-egl warn once off Linux and fall back to the platform's default.
  */
 export function browserGpuMode() {
   const raw = (process.env.CONTENTSKILLS_BROWSER_GPU ?? '').trim().toLowerCase();
-  if (!raw || raw === '0' || raw === 'off' || raw === 'false' || raw === 'cpu' || raw === 'swiftshader') return 'swiftshader';
+  const platformDefault = process.platform === 'linux' ? 'swiftshader' : 'native';
+  if (!raw) return platformDefault;
+  if (raw === '0' || raw === 'off' || raw === 'false' || raw === 'cpu' || raw === 'swiftshader') return 'swiftshader';
+  if (raw === 'native' || raw === 'gpu') return process.platform === 'linux' ? 'swiftshader' : 'native';
   if (raw === 'egl' || raw === 'gl-egl' || raw === 'vulkan') {
     if (process.platform !== 'linux') {
       if (warnedGpu !== raw) {
         warnedGpu = raw;
-        console.warn(`CONTENTSKILLS_BROWSER_GPU="${raw}" is only supported on Linux (current platform: ${process.platform}); falling back to swiftshader.`);
+        console.warn(`CONTENTSKILLS_BROWSER_GPU="${raw}" is only supported on Linux (current platform: ${process.platform}); falling back to ${platformDefault}.`);
       }
-      return 'swiftshader';
+      return platformDefault;
     }
     return raw === 'vulkan' ? 'vulkan' : 'gl-egl';
   }
-  if (raw === 'auto') return process.platform === 'linux' && existsSync('/dev/dri/renderD128') ? 'vulkan' : 'swiftshader';
+  if (raw === 'auto') return process.platform === 'linux' ? (existsSync('/dev/dri/renderD128') ? 'vulkan' : 'swiftshader') : 'native';
   if (warnedGpu !== raw) {
     warnedGpu = raw;
-    console.warn(`Unknown CONTENTSKILLS_BROWSER_GPU="${raw}" (valid: ${VALID_GPU_MODES.join(', ')}); falling back to swiftshader.`);
+    console.warn(`Unknown CONTENTSKILLS_BROWSER_GPU="${raw}" (valid: ${VALID_GPU_MODES.join(', ')}); falling back to ${platformDefault}.`);
   }
-  return 'swiftshader';
+  return platformDefault;
 }
 
 function gpuFlags(mode = browserGpuMode()) {
   if (mode === 'vulkan') return ['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan'];
   if (mode === 'gl-egl') return ['--use-gl=angle', '--use-angle=gl-egl'];
+  if (mode === 'native') return [];      // Chrome picks the graphics API itself, and SwiftShader when the GPU cannot be used
   return ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 }
 

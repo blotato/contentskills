@@ -11,7 +11,7 @@ import {join} from 'node:path';
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {root, readStoryboard} from './check.mjs';
 import {combine, options} from './combine.mjs';
-import {qa} from './qa.mjs';
+import {qa, recordLayout} from './qa.mjs';
 import {requireApproval} from './approve.mjs';
 import {lockProject} from './lock.mjs';
 import {languageOf} from './timeline.js';
@@ -49,13 +49,17 @@ try {
   if (!rest.section) requireApproval(project);      // the user signs off on the storyboard before the final video
   if (!readStoryboard(project).footage) step('Narrate', 'voice.mjs');      // footage brings its own voice
   console.log(`\n— ${rest.section ? 'Section preview' : 'Combine'}`);
+  // The quality check's record of what is on screen in every frame (out/layout.json) comes from the storyboard, not from the
+  // video: it is made beside the combine, in the time the browsers and the compositors leave free, instead of after it.
+  const recording = rest.section ? null : recordLayout(project).then(() => null, error => error);
   const result = await combine(project, {...rest, all: true});
   if (!rest.section) console.log(result.unreviewed.length
     ? `\nDone, with ${result.unreviewed.length} shot(s) not reviewed yet (showing a first candidate): ${result.unreviewed.join(', ')}.\nReview them (npm run stills ${project}) and run this again.`
     : '\nDone. Every shot uses a reviewed, usable piece.');
   if (!rest.section) {
     console.log('\n— Quality check');
-    const failed = await qa([project]) === 1; if (globalThis.__makeState) globalThis.__makeState.qa = failed ? 'FAIL' : 'PASS';
+    const trouble = await recording; if (trouble) throw trouble;
+    const failed = await qa([project], {recorded: true}) === 1; if (globalThis.__makeState) globalThis.__makeState.qa = failed ? 'FAIL' : 'PASS';
     if (failed) {
       console.log(`\nThe quality check FAILED. Apply each fix above to the storyboard and run: npm run make ${project}`);
       if (process.argv.includes('--qa-warn')) console.warn('The rendered video is available at out/cut.mp4. Continuing with a warning.');

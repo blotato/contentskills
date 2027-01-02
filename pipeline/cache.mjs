@@ -20,6 +20,7 @@
 // When in doubt a frame is drawn again: a piece that loads things in ways this file cannot follow is fingerprinted
 // with its whole theme. `--no-cache` ignores the cache altogether and draws everything.
 import {settings} from './settings.mjs';
+import {canonical} from './scenes.js';
 import {browserGpuMode} from './browser.mjs';
 import {createHash} from 'node:crypto';
 import {closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync} from 'node:fs';
@@ -35,7 +36,9 @@ import {captionGroup} from '../library/_shared/style.js';
 import {captionBox} from '../library/_shared/placement.js';
 
 const VERSION = 2;                                   // bump to throw every cached frame away
-export const sha = value => createHash('sha1').update(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value)).digest('hex');
+// Objects are hashed with their keys in order (pipeline/scenes.js canonical): a storyboard read back from the database comes
+// with its keys in another order than the pipeline wrote them, and the same overlay must give the same key either way.
+export const sha = value => createHash('sha1').update(typeof value === 'string' || Buffer.isBuffer(value) ? value : canonical(value)).digest('hex');
 const memo = (store, key, make) => { if (!store.has(key)) store.set(key, make()); return store.get(key); };
 
 // ---------- fingerprints of files ----------
@@ -203,11 +206,21 @@ export function prune(project, keep = new Set(), maxBytes = (Number(process.env.
 function graphicsOf(storyboard, timeline, edl) {
   const baseTheme = storyboard.theme ?? DEFAULT_THEME;
   const stats = sha(projectStats(storyboard, edl)), track = sha([storyboard.zooms ?? [], storyboard.layouts ?? [], timeline.track, timeline.format]);
+  // A graphic placed by the face (info.locate) or cut above the head (exit) depends on the zooms, layouts and face track while
+  // it is on screen, not on the whole video's: a scene filled in later, or a zoom changed elsewhere, leaves it as drawn.
+  const layouts = [...(storyboard.layouts ?? [])].sort((x, y) => x.at - y.at), EPS = .1;
+  const trackWhile = (a, b) => {
+    const before = layouts.filter(l => l.at <= a + 1e-6);      // the state the stretch starts in, and the one it may still be ramping from
+    return sha([(storyboard.zooms ?? []).filter(z => z.end > a - 1e-6 && z.start < b + 1e-6), [...before.slice(-2), ...layouts.filter(l => l.at > a + 1e-6 && l.at <= b + 1e-6)],
+      (timeline.track ?? []).filter(s => s[0] >= a - EPS && s[0] <= b + EPS), timeline.format]);
+  };
   const overlays = timeline.overlays.map(o => {
     const theme = o.theme ?? baseTheme, info = pieceInfo(theme, o.piece), {index, life, end, ...spec} = o;
+    const own = info.locate || o.exit ? trackWhile(o.start, end) : 0;
+    const parts = [storyboard.overlays[index], life, theme, info.stamp, themeStamp(theme), filesIn(o.props), info.project ? stats : 0, info.locate ? own : 0, o.cutaway ? 1 : 0, ...(o.exit ? [own] : [])];
     return {start: o.start, end, offset: o.offset ?? 0, behind: o.behind === true, person: o.behind === 'person', cutaway: Boolean(o.cutaway),
       // an "exit" slice behind the person aims its cut line just above the head, so it depends on the face track too
-      fixed: sha([storyboard.overlays[index], life, theme, info.stamp, themeStamp(theme), filesIn(o.props), info.project ? stats : 0, info.locate ? track : 0, o.cutaway ? 1 : 0, ...(o.exit ? [track] : [])])};
+      fixed: sha(parts)};
   });
   return {overlays, track};
 }
